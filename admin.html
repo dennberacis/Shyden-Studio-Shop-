@@ -1,0 +1,848 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shop admin</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#7a22c9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000'/%3E%3Ccircle cx='31' cy='30' r='19' fill='%238b2fe0'/%3E%3Cpath d='M15 22c10-5 24-4 33 3M13 33c11-5 26-4 36 3M20 46c8-7 18-10 27-8' stroke='%23e6d0ff' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+/* Shared look for the shop page and the admin panel. Light by default, dark when the phone is dark. */
+:root {
+  --bg: #faf6fd; --surface: #ffffff; --line: #e4d9ef; --ink: #1e1428; --muted: #5f5470; --faint: #85799a;
+  --accent: #7a22c9; --on-accent: #ffffff; --accent-text: #6a19b3; --soft: #f1e8fa;
+  --good: #11724b; --good-bg: #dcf4e8; --warn: #8a5a00; --warn-bg: #fff0cc; --bad: #b4233f; --bad-bg: #fde3e9;
+  --scrim: rgba(20, 10, 30, .55); --shadow: 0 1px 2px rgba(40, 10, 70, .06), 0 6px 20px rgba(40, 10, 70, .06);
+  --font: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --display: "Fraunces", Georgia, "Times New Roman", serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0b090e; --surface: #16121b; --line: #2c2834; --ink: #f5f3f8; --muted: #b0a8bd; --faint: #8b8397;
+    --accent: #8b2fe0; --on-accent: #ffffff; --accent-text: #c99bff; --soft: #261839;
+    --good: #3ddc9a; --good-bg: #0b2a1e; --warn: #fbbf5c; --warn-bg: #33230a; --bad: #ff8099; --bad-bg: #36101a;
+    --scrim: rgba(0, 0, 0, .7); --shadow: none;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 var(--font); }
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { line-height: 1.2; text-wrap: balance; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+img { max-width: 100%; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--accent-text); outline-offset: 2px; }
+.wrap { max-width: var(--w, 980px); margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.muted { color: var(--muted); }
+.faint { color: var(--faint); }
+.small { font-size: 13px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* buttons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 18px; border: 1.5px solid transparent; border-radius: 12px; font-weight: 700; text-decoration: none; line-height: 1.1; text-align: center; }
+.btn.primary { background: var(--accent); color: var(--on-accent); }
+.btn.soft { background: var(--soft); color: var(--accent-text); }
+.btn.ghost { background: transparent; border-color: var(--line); color: var(--ink); }
+.btn.danger { background: var(--bad-bg); color: var(--bad); }
+.btn.good { background: var(--good-bg); color: var(--good); }
+.btn.sm { min-height: 38px; padding: 0 14px; font-size: 14px; border-radius: 10px; }
+.btn.block { display: flex; width: 100%; }
+.btn[disabled] { opacity: .5; cursor: not-allowed; }
+.btn svg, .icon-btn svg { flex: none; }
+.icon-btn { display: inline-grid; place-items: center; width: 40px; height: 40px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); }
+
+/* forms */
+.field { display: grid; gap: 6px; min-width: 0; }
+.field > label, .lbl { font-size: 13px; font-weight: 700; color: var(--muted); }
+.field .hint { font-size: 12.5px; color: var(--faint); }
+input[type=text], input[type=email], input[type=password], input[type=tel], input[type=number], input[type=date], input[type=url], select, textarea {
+  width: 100%; min-height: 46px; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); font-size: 16px;
+}
+textarea { min-height: 88px; resize: vertical; }
+input::placeholder, textarea::placeholder { color: var(--faint); }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--soft); }
+.form { display: grid; gap: 14px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 420px) { .two.keep { grid-template-columns: 1fr 1fr; } .two:not(.keep) { grid-template-columns: 1fr; } }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+.seg label { position: relative; display: block; }
+.seg input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.seg span { display: grid; place-items: center; min-height: 46px; padding: 6px 10px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); font-weight: 700; font-size: 14px; text-align: center; line-height: 1.2; }
+.seg input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.seg input:focus-visible + span { outline: 3px solid var(--accent-text); outline-offset: 2px; }
+.check { display: flex; gap: 10px; align-items: center; min-height: 44px; font-weight: 600; }
+.check input { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }
+.err { padding: 10px 12px; border-radius: 10px; background: var(--bad-bg); color: var(--bad); font-weight: 600; font-size: 14px; }
+.note { padding: 10px 12px; border-radius: 10px; background: var(--soft); color: var(--ink); font-size: 14px; }
+.note.warn { background: var(--warn-bg); color: var(--warn); }
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+
+/* cards, pills, chips */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 800; background: var(--soft); color: var(--accent-text); white-space: nowrap; }
+.pill.warn { background: var(--warn-bg); color: var(--warn); }
+.pill.good { background: var(--good-bg); color: var(--good); }
+.pill.bad { background: var(--bad-bg); color: var(--bad); }
+.pill.plain { background: transparent; border: 1px solid var(--line); color: var(--muted); }
+.chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 6px; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip { flex: none; min-height: 38px; padding: 0 16px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--surface); font-weight: 700; font-size: 14px; }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.chip .n { margin-left: 6px; opacity: .8; font-weight: 800; }
+
+/* sheet */
+.overlay { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center; background: var(--scrim); }
+.sheet { width: 100%; max-width: 580px; max-height: 94vh; max-height: 94dvh; overflow-y: auto; background: var(--bg); border-radius: 22px 22px 0 0; padding: 18px max(16px, env(safe-area-inset-left, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)); overscroll-behavior: contain; }
+@media (min-width: 700px) { .overlay { align-items: center; } .sheet { border-radius: 22px; padding-bottom: 24px; } }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.sheet-head h2 { font-family: var(--display); font-size: 24px; }
+
+.toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 80; max-width: min(92vw, 460px); padding: 12px 18px; border-radius: 14px; background: var(--ink); color: var(--bg); font-weight: 600; font-size: 14px; box-shadow: 0 8px 28px rgba(0, 0, 0, .3); }
+.toast.lift { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+
+.photo-ph { display: grid; place-items: center; width: 100%; height: 100%; background: var(--soft); color: var(--accent-text); }
+.spin { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--accent); animation: spin .8s linear infinite; margin: 0 auto; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation-duration: 2.4s; } }
+.empty { text-align: center; padding: 40px 16px; color: var(--muted); }
+.empty h3 { color: var(--ink); font-family: var(--display); font-size: 21px; margin-bottom: 6px; }
+
+
+/* ----- admin panel ----- */
+:root { --w: 780px; }
+body { padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px)); }
+.top { position: sticky; top: 0; z-index: 20; background: var(--bg); border-bottom: 1px solid var(--line); padding-top: env(safe-area-inset-top, 0px); }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 12px; padding-bottom: 2px; }
+.bar h1 { font-family: var(--display); font-size: 22px; font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar .tools { display: flex; gap: 8px; flex: none; }
+.tabs { display: flex; gap: 4px; }
+.tab { flex: 1; min-height: 46px; padding: 0 8px; border: 0; background: none; font-weight: 700; font-size: 14.5px; color: var(--muted); border-bottom: 3px solid transparent; }
+.tab[aria-current="page"] { color: var(--accent-text); border-bottom-color: var(--accent); }
+.tab .badge { display: inline-block; margin-left: 6px; min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: 12px; line-height: 20px; }
+main { padding-top: 16px; display: grid; gap: 14px; }
+.login { max-width: 420px; margin: 0 auto; padding: 56px 16px; }
+.login .card { padding: 26px 22px; display: grid; gap: 14px; }
+.login h1 { font-family: var(--display); font-size: 26px; text-align: center; }
+.row2 { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.row2 .grow { flex: 1; min-width: 0; }
+.openbtn { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--good); margin-right: 8px; }
+.dot.off { background: var(--bad); }
+
+.ocard { padding: 14px 16px; display: grid; gap: 10px; }
+.ocard.fresh { border-color: var(--accent); box-shadow: 0 0 0 2px var(--soft); }
+.ohead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ohead b { font-size: 17px; letter-spacing: .03em; }
+.ohead time { margin-left: auto; font-size: 12.5px; color: var(--faint); }
+.who { display: grid; gap: 2px; font-size: 14.5px; }
+.who .line { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; min-width: 0; overflow-wrap: anywhere; }
+.copy { display: inline-grid; place-items: center; width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--muted); }
+.lines2 { display: grid; }
+.lines2 > div { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; border-bottom: 1px dashed var(--line); font-size: 14.5px; }
+.lines2 > div:last-child { border-bottom: 0; }
+.kv { display: grid; grid-template-columns: 96px 1fr; gap: 4px 12px; font-size: 14px; }
+.kv dt { color: var(--muted); font-weight: 600; }
+.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.photos { display: flex; gap: 8px; flex-wrap: wrap; }
+.photos button { padding: 0; border: 0; background: none; }
+.photos img { display: block; width: 88px; height: 88px; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); }
+.money { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.flags { display: grid; gap: 6px; }
+.acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.panel-in { display: grid; gap: 12px; padding: 14px; border-radius: 14px; background: var(--soft); }
+.panel-in .field > label { color: var(--accent-text); }
+.rows { display: grid; gap: 10px; }
+.prow { display: grid; grid-template-columns: 64px 1fr; gap: 12px; padding: 12px; align-items: center; }
+.prow .thumb { width: 64px; height: 64px; border-radius: 12px; overflow: hidden; background: var(--soft); }
+.prow .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.prow .meta { display: grid; gap: 4px; min-width: 0; }
+.prow .meta b { overflow-wrap: anywhere; }
+.prow .tog { display: flex; gap: 16px; flex-wrap: wrap; }
+.prow .tog .check { min-height: 34px; font-size: 13.5px; }
+.prow .tog .check input { width: 18px; height: 18px; }
+.prow.dim { opacity: .65; }
+.bigpic { display: block; max-width: 100%; max-height: 86vh; margin: 0 auto; border-radius: 14px; }
+.pickrow { display: grid; grid-template-columns: 26px 1fr auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.pickrow input { width: 22px; height: 22px; accent-color: var(--accent); }
+.sect { display: grid; gap: 12px; padding: 16px; }
+.sect h2 { font-family: var(--display); font-size: 20px; }
+.linkbox { padding: 10px 12px; border-radius: 10px; background: var(--soft); font-weight: 700; overflow-wrap: anywhere; color: var(--accent-text); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div class="overlay" id="overlay" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Details"></div></div>
+
+<script src="config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+/* Shared helpers for the shop page and the admin panel. */
+"use strict";
+const CFG = window.SHOP_CONFIG || {};
+const FB = CFG.firebase || {};
+const configured = Boolean(FB.apiKey && FB.projectId) && !/paste|your_|xxxx/i.test(`${FB.apiKey}${FB.projectId}`);
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const round2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
+const num = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? round2(Math.min(n, 1e7)) : 0; };
+const whole = (v, max) => { const n = Math.floor(Number(v)); return Number.isFinite(n) && n > 0 ? Math.min(n, max) : 0; };
+const text = (v, max) => String(v ?? "").trim().slice(0, max);
+const peso = (n) => { n = Number(n) || 0; return "₱" + n.toLocaleString("en-PH", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 }); };
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+/* a picture is only shown if it is a plain embedded image. Order documents can be written by anyone. */
+const safeImg = (v) => typeof v === "string" && v.length < 900000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v) ? v : "";
+const millis = (v) => (v && typeof v.toMillis === "function" ? v.toMillis() : Number(v) || 0);
+const isDay = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && new Date(Date.parse(v)).toISOString().startsWith(v);
+const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const fmtDay = (key) => (isDay(key) ? new Date(`${key}T12:00:00`).toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric" }) : "");
+const fmtWhen = (ms) => (ms ? new Date(ms).toLocaleString("en-PH", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "");
+const ago = (ms) => {
+  if (!ms) return "";
+  const s = Math.max(0, Math.round((Date.now() - ms) / 1000));
+  if (s < 60) return "just now";
+  if (s < 3600) return `${Math.round(s / 60)} min ago`;
+  if (s < 86400) return `${Math.round(s / 3600)} hr ago`;
+  return `${Math.round(s / 86400)} d ago`;
+};
+
+const ICON = {
+  yarn: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="M4.2 8c4-2 9-1.5 13.2 1M3.3 12.5c4.5-2.2 10.5-1.6 15 1.4M6.5 17.3c3.3-3 8-4.3 12-3.7M8.5 3.7c1.7 3 2.4 7 1.3 13.5M13.5 3.2c-.4 4-.1 8.600 2.300 13.200"/><path d="M17.500 17.500c1.500 1 2.700 2.600 3.500 4.500"/></svg>',
+  bag: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7h12l1 13H5L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>',
+  plus: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+  minus: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>',
+  x: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  check: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>',
+  copy: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>',
+  chat: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.800 7L4 20l1.100-3.800A8 8 0 1 1 20 12z"/></svg>',
+  photo: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.800"/><path d="M21 16l-5-5-9 9"/></svg>',
+  down: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>',
+  bell: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.500 2h-15L6 17z"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>',
+  mute: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 9-5.200M18 11v6l1.500 2H8"/><path d="M3 3l18 18"/></svg>'
+};
+const svg = (name, size = 20) => ICON[name].replaceAll("{s}", size);
+
+let toastTimer = 0;
+function toast(message, ms = 3200, lift = false) {
+  let el = $("#toast");
+  if (!el) { el = document.createElement("div"); el.id = "toast"; el.className = "toast"; el.setAttribute("role", "status"); document.body.append(el); }
+  el.textContent = message; el.classList.toggle("lift", lift); el.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, ms);
+}
+
+async function copyText(value) {
+  try { await navigator.clipboard.writeText(value); return true; } catch (e) {}
+  try {
+    const area = document.createElement("textarea");
+    area.value = value; area.setAttribute("readonly", ""); area.style.cssText = "position:fixed;left:-9999px;top:0";
+    document.body.append(area); area.select(); const ok = document.execCommand("copy"); area.remove(); return ok;
+  } catch (e) { return false; }
+}
+
+/* "shydenstudio", "m.me/shydenstudio" or a Facebook page address all become a Messenger link. Only https is used. */
+function messengerUrl(value) {
+  let v = String(value ?? "").trim();
+  if (!v) return "";
+  const fb = v.match(/^https?:\/\/(?:www\.|m\.)?(?:facebook|fb)\.com\/([^/?#]+)/i);
+  if (fb && fb[1].toLowerCase() !== "profile.php") return `https://m.me/${encodeURIComponent(fb[1])}`;
+  if (/^https:\/\//i.test(v)) return v;
+  if (/^http:\/\//i.test(v)) return "";
+  v = v.replace(/^@/, "").replace(/^(?:www\.)?m\.me\//i, "");
+  return /^[A-Za-z0-9._-]{3,80}$/.test(v) ? `https://m.me/${v}` : "";
+}
+
+function startFirebase(withAuth) {
+  if (typeof firebase === "undefined") throw new Error("The Firebase files did not load. Check your internet.");
+  if (!firebase.apps.length) firebase.initializeApp(FB);
+  const db = firebase.firestore();
+  try { db.settings({ experimentalAutoDetectLongPolling: true, merge: true }); } catch (e) {}
+  return { db, auth: withAuth ? firebase.auth() : null };
+}
+
+/* ---------- pictures: shrink before they go into the database ---------- */
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error("That picture could not be opened. Try a JPG or PNG."));
+    img.src = src;
+  });
+}
+function scaled(img, edge, quality) {
+  const k = Math.min(1, edge / Math.max(img.naturalWidth, img.naturalHeight));
+  const w = Math.max(1, Math.round(img.naturalWidth * k)), h = Math.max(1, Math.round(img.naturalHeight * k));
+  const canvas = document.createElement("canvas"); canvas.width = w; canvas.height = h;
+  const ctx = canvas.getContext("2d"); ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, w, h); ctx.drawImage(img, 0, 0, w, h);
+  return canvas.toDataURL("image/jpeg", quality);
+}
+async function resizeFile(file, edge, quality) {
+  if (!file || !/^image\//.test(file.type)) throw new Error("Please choose a picture.");
+  const url = URL.createObjectURL(file);
+  try { return scaled(await loadImage(url), edge, quality); } finally { URL.revokeObjectURL(url); }
+}
+const resizeDataUrl = async (src, edge, quality) => scaled(await loadImage(src), edge, quality);
+
+function friendlyError(err) {
+  const code = err && err.code ? String(err.code) : "";
+  if (code === "permission-denied") return "Not allowed. The database rules are missing or don't match this account.";
+  if (code === "unavailable" || code === "auth/network-request-failed") return "Can't reach the internet right now.";
+  if (code === "auth/invalid-credential" || code === "auth/wrong-password" || code === "auth/user-not-found" || code === "auth/invalid-login-credentials") return "That email or password isn't right.";
+  if (code === "auth/invalid-email") return "That email address doesn't look right.";
+  if (code === "auth/too-many-requests") return "Too many tries. Wait a few minutes and try again.";
+  if (code === "auth/operation-not-allowed") return "Email sign-in isn't turned on in Firebase yet.";
+  if (code === "auth/user-disabled") return "This account is turned off in Firebase.";
+  if (code === "resource-exhausted") return "The free daily limit was reached. Try again tomorrow.";
+  return (err && err.message) || "Something went wrong.";
+}
+
+/* the screen shown when config.js has not been filled in yet */
+function setupNeededHtml(what) {
+  return `<div class="wrap" style="--w:560px;padding-top:56px;padding-bottom:56px"><div class="card" style="padding:28px 22px;text-align:center">
+    <div style="color:var(--accent-text);margin-bottom:10px">${svg("yarn", 44)}</div>
+    <h1 style="font-family:var(--display);font-size:26px;margin-bottom:10px">${esc(what)} isn't connected yet</h1>
+    <p class="muted">This page needs your Firebase details. Open <b>config.js</b> in your GitHub repository, paste the details from the setup guide, and save. Then reload this page.</p>
+  </div></div>`;
+}
+
+/* What a shop setting, a product and an order look like. Everything read from the database goes through these,
+   because an order can be written by anyone who opens the shop page. */
+const STATUSES = ["new", "quoted", "confirmed", "making", "ready", "done", "cancelled"];
+const DEFAULTS = {
+  name: "Shyden Studio", tagline: "Handmade crochet keychains, hairclips and more", announcement: "",
+  closed: false, closedMsg: "We're taking a short break. You can still look around.",
+  gcashNumber: "", gcashName: "", messenger: "", deliveryFee: 0, deliveryNote: "", pickupNote: "",
+  customOn: true, customNote: ""
+};
+function cleanSettings(raw) {
+  const r = raw && typeof raw === "object" ? raw : {};
+  return {
+    name: text(r.name, 40) || DEFAULTS.name,
+    tagline: r.tagline === undefined ? DEFAULTS.tagline : text(r.tagline, 90),
+    announcement: text(r.announcement, 200),
+    closed: r.closed === true,
+    closedMsg: text(r.closedMsg, 200) || DEFAULTS.closedMsg,
+    gcashNumber: text(r.gcashNumber, 30), gcashName: text(r.gcashName, 60),
+    messenger: text(r.messenger, 200),
+    deliveryFee: num(r.deliveryFee), deliveryNote: text(r.deliveryNote, 200), pickupNote: text(r.pickupNote, 200),
+    customOn: r.customOn !== false, customNote: text(r.customNote, 300)
+  };
+}
+function cleanProduct(raw) {
+  const r = raw && typeof raw === "object" ? raw : {};
+  return {
+    name: text(r.name, 80), price: num(r.price), category: text(r.category, 40) || "Others", desc: text(r.desc, 240),
+    photo: safeImg(r.photo), soldOut: r.soldOut === true, hidden: r.hidden === true, createdAt: millis(r.createdAt)
+  };
+}
+function cleanOrder(raw) {
+  const r = raw && typeof raw === "object" ? raw : {};
+  const c = r.custom && typeof r.custom === "object" ? r.custom : {};
+  const items = (Array.isArray(r.items) ? r.items : []).slice(0, 30).map((i) => ({
+    id: text(i && i.id, 64), name: text(i && i.name, 80) || "Item", price: num(i && i.price), qty: whole(i && i.qty, 99) || 1
+  }));
+  return {
+    code: text(r.code, 16), kind: r.kind === "custom" ? "custom" : "ready",
+    name: text(r.name, 80), contact: text(r.contact, 120), method: r.method === "delivery" ? "delivery" : "pickup",
+    address: text(r.address, 300), wanted: isDay(r.wanted) ? r.wanted : "",
+    pay: r.pay === "gcash" ? "gcash" : "cash", payRef: text(r.payRef, 40), notes: text(r.notes, 600),
+    items,
+    custom: { design: text(c.design, 300), colors: text(c.colors, 120), size: text(c.size, 120), qty: whole(c.qty, 99) || 1, budget: num(c.budget) },
+    photos: (Array.isArray(r.photos) ? r.photos : []).slice(0, 3).map(safeImg).filter(Boolean),
+    subtotal: num(r.subtotal), fee: num(r.fee), total: num(r.total),
+    status: STATUSES.includes(r.status) ? r.status : "new",
+    createdAt: millis(r.createdAt),
+    /* written by the shop only */
+    quote: num(r.quote), down: num(r.down), paid: num(r.paid), readyBy: isDay(r.readyBy) ? r.readyBy : "", reply: text(r.reply, 400)
+  };
+}
+/* what the customer owes: the cart total, or the quote for a custom piece (0 until a quote is sent) */
+const amountOf = (o) => (o.kind === "custom" ? o.quote : o.total);
+const itemsText = (o) => (o.kind === "custom" ? o.custom.design : o.items.map((i) => `${i.qty}× ${i.name}`).join(", "));
+
+</script>
+<script>
+(() => {
+"use strict";
+const LS = {
+  get(key, fallback) { try { const v = localStorage.getItem(key); return v == null ? fallback : JSON.parse(v); } catch (e) { return fallback; } },
+  set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {} }
+};
+const root = $("#root");
+const STAGE = {
+  new: { label: "New", tone: "" }, quoted: { label: "Quote sent", tone: "warn" }, confirmed: { label: "Confirmed", tone: "good" },
+  making: { label: "Making", tone: "good" }, ready: { label: "Ready", tone: "good" }, done: { label: "Done", tone: "plain" }, cancelled: { label: "Cancelled", tone: "bad" }
+};
+const ACTIVE = ["new", "quoted", "confirmed", "making", "ready"];
+const FILTERS = [["active", "Active"], ["new", "New"], ["ready", "Ready"], ["done", "Done"], ["cancelled", "Cancelled"], ["all", "All"]];
+const state = { orders: new Map(), products: new Map(), settings: { ...DEFAULTS }, tab: "orders", filter: "active", q: "", editing: null, seeded: false, fresh: new Set(), loaded: { orders: false, products: false }, problem: "" };
+let db = null, auth = null, unsubs = [], sound = LS.get("shop-admin-sound", true), wake = null, wakeOn = LS.get("shop-admin-wake", false);
+
+/* ---------- start (called at the very end, once everything below exists) ---------- */
+function start() {
+  if (!configured) { root.innerHTML = setupNeededHtml("The admin panel"); return; }
+  try { ({ db, auth } = startFirebase(true)); auth.onAuthStateChanged((user) => (user ? enter() : leave())); }
+  catch (e) { root.innerHTML = `<div class="login"><div class="card"><h1>Can't start</h1><p class="muted">${esc(friendlyError(e))}</p><button class="btn primary" type="button" onclick="location.reload()">Try again</button></div></div>`; }
+}
+
+/* ---------- sign in ---------- */
+function leave() {
+  unsubs.forEach((u) => { try { u(); } catch (e) {} }); unsubs = [];
+  Object.assign(state, { orders: new Map(), products: new Map(), seeded: false, loaded: { orders: false, products: false }, problem: "", editing: null, fresh: new Set() });
+  document.title = "Shop admin"; closeSheet();
+  root.innerHTML = `<div class="login"><form class="card" id="login-form" novalidate>
+    <div style="text-align:center;color:var(--accent-text)">${svg("yarn", 44)}</div>
+    <h1>Shop admin</h1>
+    <div class="field"><label for="em">Email</label><input type="email" id="em" autocomplete="username" inputmode="email" required></div>
+    <div class="field"><label for="pw">Password</label><input type="password" id="pw" autocomplete="current-password" required></div>
+    <div class="err" id="login-err" role="alert" hidden></div>
+    <button class="btn primary block" type="submit" id="login-go">Sign in</button>
+    <p class="small faint" style="text-align:center">Only the shop owner can sign in here.</p>
+  </form></div>`;
+  $("#login-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const err = $("#login-err"), go = $("#login-go"), email = $("#em").value.trim(), pw = $("#pw").value;
+    if (!email || !pw) { err.textContent = "Enter your email and password."; err.hidden = false; return; }
+    err.hidden = true; go.disabled = true; go.textContent = "Signing in…";
+    try { await auth.signInWithEmailAndPassword(email, pw); }
+    catch (ex) { err.textContent = friendlyError(ex); err.hidden = false; go.disabled = false; go.textContent = "Sign in"; }
+  });
+}
+
+function enter() {
+  root.innerHTML = `<header class="top"><div class="wrap">
+      <div class="bar"><h1 id="title">Shop admin</h1><div class="tools">
+        <button type="button" class="icon-btn" id="sound" aria-label="Sound for new orders"></button>
+        <button type="button" class="btn ghost sm" id="signout">Sign out</button></div></div>
+      <nav class="tabs" aria-label="Sections">
+        <button type="button" class="tab" data-tab="orders">Orders<span class="badge" id="n-new" hidden></span></button>
+        <button type="button" class="tab" data-tab="products">Products</button>
+        <button type="button" class="tab" data-tab="settings">Shop settings</button></nav></div></header>
+    <main class="wrap" id="main"></main>`;
+  $("#signout").onclick = () => auth.signOut();
+  $("#sound").onclick = () => { sound = !sound; LS.set("shop-admin-sound", sound); drawSound(); if (sound) { unlock(); beep(); } };
+  $$(".tab").forEach((b) => (b.onclick = () => { state.tab = b.dataset.tab; state.editing = null; render(); window.scrollTo(0, 0); }));
+  drawSound();
+  const watch = (query, kind, apply) => unsubs.push(query.onSnapshot((snap) => { apply(snap); state.loaded[kind] = true; state.problem = ""; render(); }, (err) => { state.problem = err; render(); }));
+  watch(db.doc("settings/shop"), "settings", (snap) => { state.settings = cleanSettings(snap.exists ? snap.data() : {}); });
+  watch(db.collection("products"), "products", (snap) => { state.products = new Map(); snap.forEach((d) => state.products.set(d.id, { id: d.id, ...cleanProduct(d.data()) })); });
+  watch(db.collection("orders").orderBy("createdAt", "desc").limit(300), "orders", (snap) => {
+    const added = [];
+    if (state.seeded) snap.docChanges().forEach((c) => { if (c.type === "added" && !c.doc.metadata.hasPendingWrites) added.push(c.doc); });
+    state.orders = new Map(); snap.forEach((d) => state.orders.set(d.id, { id: d.id, ...cleanOrder(d.data({ serverTimestamps: "estimate" })) }));
+    state.seeded = true;
+    if (added.length) { added.forEach((d) => state.fresh.add(d.id)); const o = state.orders.get(added[0].id); toast(added.length === 1 && o ? `New order from ${o.name || "a customer"}` : `${added.length} new orders`, 6000); beep(); }
+  });
+  keepAwake();
+}
+$("#overlay").addEventListener("click", (e) => { if (e.target === $("#overlay") || e.target.closest("[data-close]")) closeSheet(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#overlay").hidden) closeSheet(); });
+function openSheet(html) { $("#sheet").innerHTML = html; $("#overlay").hidden = false; document.body.style.overflow = "hidden"; $("#sheet").scrollTop = 0; }
+function closeSheet() { $("#overlay").hidden = true; $("#sheet").innerHTML = ""; document.body.style.overflow = ""; }
+
+/* ---------- sound, title, screen ---------- */
+let audio = null;
+function unlock() { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === "suspended") audio.resume(); } catch (e) {} }
+["pointerdown", "keydown"].forEach((t) => document.addEventListener(t, unlock, { passive: true }));
+function beep() {
+  try { navigator.vibrate && navigator.vibrate([180, 80, 180]); } catch (e) {}
+  if (!sound || !audio || audio.state !== "running") return;
+  [[880, 0], [1175, 0.2]].forEach(([freq, delay]) => {
+    const osc = audio.createOscillator(), gain = audio.createGain(), t = audio.currentTime + delay;
+    osc.type = "sine"; osc.frequency.value = freq; gain.gain.setValueAtTime(0.0001, t); gain.gain.exponentialRampToValueAtTime(0.25, t + 0.02); gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+    osc.connect(gain).connect(audio.destination); osc.start(t); osc.stop(t + 0.2);
+  });
+}
+function drawSound() { const b = $("#sound"); if (!b) return; b.innerHTML = svg(sound ? "bell" : "mute", 20); b.setAttribute("aria-pressed", sound); b.title = sound ? "Sound is on" : "Sound is off"; }
+async function keepAwake() {
+  try { if (wake) { await wake.release(); wake = null; } if (wakeOn && "wakeLock" in navigator && document.visibilityState === "visible") wake = await navigator.wakeLock.request("screen"); } catch (e) {}
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && wakeOn && auth && auth.currentUser) keepAwake(); });
+const newCount = () => [...state.orders.values()].filter((o) => o.status === "new").length;
+function title() {
+  const n = newCount();
+  document.title = `${n ? `(${n}) ` : ""}${state.tab === "orders" ? "Orders" : state.tab === "products" ? "Products" : "Settings"} · ${state.settings.name}`;
+  const t = $("#title"); if (t) t.textContent = state.settings.name;
+  const b = $("#n-new"); if (b) { b.hidden = !n; b.textContent = n; }
+}
+
+/* ---------- main render ---------- */
+function render() {
+  const main = $("#main"); if (!main) return;
+  title();
+  $$(".tab").forEach((b) => (b.dataset.tab === state.tab ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current")));
+  if (state.problem) { main.innerHTML = problemHtml(); return; }
+  if (state.tab === "orders") renderOrders(main);
+  else if (state.tab === "products") renderProducts(main);
+  else renderSettings(main);
+}
+function problemHtml() {
+  const code = state.problem && state.problem.code;
+  if (code === "permission-denied") return `<div class="card sect"><h2>This account can't open the shop</h2><p class="muted">You're signed in as <b>${esc(auth.currentUser && auth.currentUser.email)}</b>, but the database rules only allow the admin email you chose during setup. Sign in with that email, or fix the email in your Firestore rules.</p><button class="btn primary" type="button" onclick="document.getElementById('signout').click()">Sign out</button></div>`;
+  return `<div class="card sect"><h2>Can't load the shop</h2><p class="muted">${esc(friendlyError(state.problem))}</p><button class="btn primary" type="button" onclick="location.reload()">Try again</button></div>`;
+}
+const shopLink = () => new URL("./", location.href).href;
+
+/* ---------- orders ---------- */
+const matches = (o, f) => (f === "all" ? true : f === "active" ? ACTIVE.includes(o.status) : o.status === f);
+function renderOrders(main) {
+  if (!$("#orders-top")) {
+    main.innerHTML = `<div id="orders-top" style="display:grid;gap:12px">
+      <div class="card openbtn"><span id="open-state"></span><button type="button" class="btn ghost sm" id="toggle-open"></button></div>
+      <div class="row2"><div class="grow"><label class="sr" for="oq">Search orders</label><input type="text" id="oq" placeholder="Search name, code or contact" autocomplete="off"></div></div>
+      <div class="chips" id="filters" role="group" aria-label="Show"></div>
+      <div id="export-row" class="row2"></div></div><div class="rows" id="list"></div>`;
+    $("#oq").addEventListener("input", (e) => { state.q = e.target.value; renderOrders($("#main")); });
+  }
+  $("#open-state").innerHTML = state.settings.closed ? `<span><span class="dot off"></span><b>Shop is closed</b> <span class="small muted">Customers can look but can't order.</span></span>` : `<span><span class="dot"></span><b>Shop is open</b></span>`;
+  $("#toggle-open").textContent = state.settings.closed ? "Open the shop" : "Close the shop";
+  const all = [...state.orders.values()];
+  $("#filters").innerHTML = FILTERS.map(([k, label]) => { const n = k === "all" ? "" : all.filter((o) => matches(o, k)).length; return `<button type="button" class="chip" data-filter="${k}" aria-pressed="${k === state.filter}">${label}${n !== "" && (k === "new" || k === "active" || k === "ready") ? `<span class="n">${n}</span>` : ""}</button>`; }).join("");
+  const exportable = all.filter(canExport);
+  $("#export-row").innerHTML = `<button type="button" class="btn soft sm" id="export"${exportable.length ? "" : " disabled"}>${svg("down", 18)} Send ${exportable.length} confirmed ${exportable.length === 1 ? "order" : "orders"} to the app</button>`;
+  const q = state.q.trim().toLowerCase();
+  const view = all.filter((o) => matches(o, state.filter) && (!q || `${o.code} ${o.name} ${o.contact}`.toLowerCase().includes(q)));
+  const list = $("#list"), old = new Map([...list.children].map((n) => [n.dataset.id, n]));
+  if (!state.loaded.orders) { list.innerHTML = '<div style="padding:40px 0"><div class="spin" role="status" aria-label="Loading"></div></div>'; return; }
+  if (!view.length) {
+    list.innerHTML = `<div class="empty"><h3>${all.length ? "Nothing here" : "No orders yet"}</h3><p>${all.length ? "Try another filter." : "Share your shop link so customers can order."}</p>${all.length ? "" : `<p style="margin-top:12px" class="linkbox">${esc(shopLink())}</p><p style="margin-top:12px"><button type="button" class="btn primary" data-act="copy-shop">${svg("copy", 18)} Copy shop link</button></p>`}</div>`;
+    return;
+  }
+  const frag = document.createDocumentFragment();
+  for (const o of view) {
+    const keep = state.editing && state.editing.id === o.id && old.get(o.id);
+    frag.append(keep || nodeOf(cardHtml(o)));
+  }
+  list.replaceChildren(frag);
+  if (state.filter === "cancelled" && view.length > 1) list.insertAdjacentHTML("beforeend", `<button type="button" class="btn danger" data-act="clear-cancelled">Delete all ${view.length} cancelled orders</button>`);
+}
+const nodeOf = (html) => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild; };
+function rerender(id) {
+  const o = state.orders.get(id), node = $(`.ocard[data-id="${CSS.escape(id)}"]`);
+  if (o && node) node.replaceWith(nodeOf(cardHtml(o)));
+}
+
+function flagsFor(o) {
+  const out = [];
+  if (o.kind !== "ready") return out;
+  const sum = round2(o.items.reduce((t, i) => t + i.price * i.qty, 0));
+  if (Math.abs(sum - o.subtotal) > 0.01) out.push(`The items add up to ${peso(sum)}, but the order says ${peso(o.subtotal)}.`);
+  if (Math.abs(o.subtotal + o.fee - o.total) > 0.01) out.push(`The total ${peso(o.total)} isn't the pieces ${peso(o.subtotal)} plus delivery ${peso(o.fee)}.`);
+  if (o.method === "pickup" && o.fee > 0) out.push("A delivery fee was added to a pickup order.");
+  if (o.method === "delivery" && state.loaded.products && Math.abs(o.fee - state.settings.deliveryFee) > 0.01) out.push(`Delivery fee is ${peso(o.fee)}, but your setting is ${peso(state.settings.deliveryFee)}.`);
+  if (state.loaded.products) for (const i of o.items) {
+    const p = state.products.get(i.id);
+    if (!p) out.push(`"${i.name}" is not in your shop anymore.`);
+    else if (Math.abs(p.price - i.price) > 0.01) out.push(`"${i.name}" was ordered at ${peso(i.price)}. Your price now is ${peso(p.price)}.`);
+  }
+  return out;
+}
+function cardHtml(o) {
+  const st = STAGE[o.status], amount = amountOf(o), left = round2(amount - o.paid), flags = flagsFor(o), edit = state.editing && state.editing.id === o.id ? state.editing.kind : "";
+  const copy = (value, label) => `<button type="button" class="copy" data-act="copy" data-text="${esc(value)}" aria-label="Copy ${esc(label)}">${svg("copy", 15)}</button>`;
+  return `<article class="card ocard${state.fresh.has(o.id) ? " fresh" : ""}" data-id="${esc(o.id)}">
+    <div class="ohead"><b>${esc(o.code || "Order")}</b><span class="pill ${st.tone}">${st.label}</span><span class="pill plain">${o.kind === "custom" ? "Custom" : "Shop order"}</span><time title="${esc(fmtWhen(o.createdAt))}">${esc(ago(o.createdAt))}</time></div>
+    <div class="who"><div class="line"><b>${esc(o.name)}</b></div><div class="line">${esc(o.contact)} ${copy(o.contact, "contact")}</div>
+      <div class="line"><span class="pill plain">${o.method === "delivery" ? "Delivery" : "Pickup"}</span>${o.method === "delivery" ? `<span>${esc(o.address)}</span> ${copy(o.address, "address")}` : ""}${o.wanted ? `<span class="small muted">Needed by ${esc(fmtDay(o.wanted))}</span>` : ""}</div></div>
+    ${o.kind === "ready"
+      ? `<div class="lines2">${o.items.map((i) => `<div><span>${i.qty}× ${esc(i.name)}</span><span>${peso(round2(i.price * i.qty))}</span></div>`).join("")}${o.fee ? `<div><span>Delivery</span><span>${peso(o.fee)}</span></div>` : ""}<div><b>Total</b><b>${peso(o.total)}</b></div></div>`
+      : `<dl class="kv"><dt>Wants</dt><dd>${esc(o.custom.design)}</dd>${o.custom.colors ? `<dt>Colors</dt><dd>${esc(o.custom.colors)}</dd>` : ""}${o.custom.size ? `<dt>Size</dt><dd>${esc(o.custom.size)}</dd>` : ""}<dt>How many</dt><dd>${o.custom.qty}</dd>${o.custom.budget ? `<dt>Budget</dt><dd>${peso(o.custom.budget)}</dd>` : ""}</dl>
+         ${o.photos.length ? `<div class="photos">${o.photos.map((p, i) => `<button type="button" data-act="photo" data-n="${i}" aria-label="Open picture ${i + 1}"><img src="${p}" alt="Reference ${i + 1}"></button>`).join("")}</div>` : ""}`}
+    ${o.notes ? `<p class="small"><b>Notes:</b> ${esc(o.notes)}</p>` : ""}
+    <div class="money"><span class="pill ${o.pay === "gcash" ? "" : "plain"}">${o.pay === "gcash" ? "GCash" : "Cash"}</span>${o.payRef ? `<span class="small">Ref <b>${esc(o.payRef)}</b></span> ${copy(o.payRef, "reference")}` : ""}
+      ${o.kind === "custom" ? (o.quote ? `<span class="small">Quote <b>${peso(o.quote)}</b>${o.down ? ` · down ${peso(o.down)}` : ""}${o.readyBy ? ` · ready by ${esc(fmtDay(o.readyBy))}` : ""}</span>` : '<span class="small muted">No quote yet</span>') : ""}
+      ${amount ? (left <= 0 ? '<span class="pill good">Paid in full</span>' : o.paid ? `<span class="pill warn">Paid ${peso(o.paid)} · ${peso(left)} left</span>` : '<span class="pill warn">Not paid yet</span>') : ""}</div>
+    ${o.reply ? `<p class="small"><b>Your message to them:</b> ${esc(o.reply)}</p>` : ""}
+    ${flags.length ? `<div class="flags">${flags.map((f) => `<div class="note warn">⚠ ${esc(f)}</div>`).join("")}</div>` : ""}
+    ${edit === "quote" ? quoteForm(o) : edit === "msg" ? msgForm(o) : `<div class="acts">${actionsFor(o, left, amount).map(([act, label, tone, to]) => `<button type="button" class="btn sm ${tone}" data-act="${act}"${to ? ` data-to="${to}"` : ""}>${label}</button>`).join("")}</div>`}
+  </article>`;
+}
+function actionsFor(o, left, amount) {
+  const a = [];
+  if (o.status === "new") a.push(o.kind === "custom" ? ["quote", "Send quote", "primary"] : ["status", "Confirm order", "primary", "confirmed"]);
+  if (o.status === "quoted") a.push(["downpaid", "Down payment received", "primary"], ["quote", "Edit quote", "ghost"]);
+  if (o.status === "confirmed") a.push(o.kind === "custom" ? ["status", "Start making", "primary", "making"] : ["status", "Mark ready", "primary", "ready"]);
+  if (o.status === "confirmed" && o.kind === "custom") a.push(["status", "Mark ready", "ghost", "ready"]);
+  if (o.status === "making") a.push(["status", "Mark ready", "primary", "ready"]);
+  if (o.status === "ready") a.push(["status", "Mark done", "primary", "done"]);
+  if (ACTIVE.includes(o.status)) {
+    if (amount > 0 && left > 0 && o.status !== "new" && o.status !== "quoted") a.push(["paid", "Mark paid", "good"]);
+    if (o.status === "new" && o.kind === "ready" && amount > 0 && left > 0) a.push(["paid", "Mark paid", "good"]);
+    a.push(["msg", o.reply ? "Edit message" : "Message customer", "ghost"], ["cancel", "Cancel order", "danger"]);
+  } else a.push(["status", "Reopen", "ghost", "new"], ["delete", "Delete", "danger"]);
+  return a;
+}
+function quoteForm(o) {
+  return `<form class="panel-in" data-form="quote" novalidate><div class="field"><span class="lbl" style="color:var(--accent-text)">Send a price to ${esc(o.name)}</span></div>
+    <div class="two keep"><div class="field"><label>Price (₱)</label><input type="number" name="price" min="1" step="1" inputmode="decimal" value="${o.quote || ""}" required></div>
+      <div class="field"><label>Down payment (₱)</label><input type="number" name="down" min="0" step="1" inputmode="decimal" value="${o.down || ""}" placeholder="Usually half"></div></div>
+    <div class="field"><label>Ready by (optional)</label><input type="date" name="readyBy" value="${esc(o.readyBy)}"></div>
+    <div class="field"><label>Message to the customer (optional)</label><input type="text" name="reply" maxlength="400" value="${esc(o.reply)}" placeholder="Example: 5 days to make. Thank you!"></div>
+    <div class="err" data-err hidden></div>
+    <div class="acts"><button class="btn primary sm" type="submit">${o.status === "new" ? "Send quote" : "Save quote"}</button><button class="btn ghost sm" type="button" data-act="close-edit">Cancel</button></div></form>`;
+}
+function msgForm(o) {
+  return `<form class="panel-in" data-form="msg" novalidate><div class="field"><label>Message the customer will see on their order page</label>
+    <textarea name="reply" maxlength="400" rows="3">${esc(o.reply)}</textarea></div><div class="err" data-err hidden></div>
+    <div class="acts"><button class="btn primary sm" type="submit">Save message</button><button class="btn ghost sm" type="button" data-act="close-edit">Cancel</button></div></form>`;
+}
+
+async function patch(id, fields, done) {
+  try { await db.doc(`orders/${id}`).update({ ...fields, updatedAt: Date.now() }); state.fresh.delete(id); if (done) toast(done, 2200); }
+  catch (err) { toast(friendlyError(err), 5000); }
+}
+const armed = new Map();
+function confirmTap(btn, text, run) {
+  if (btn.dataset.armed === "1") { clearTimeout(armed.get(btn)); run(); return; }
+  const was = btn.textContent; btn.dataset.armed = "1"; btn.textContent = text;
+  armed.set(btn, setTimeout(() => { btn.dataset.armed = ""; btn.textContent = was; }, 4000));
+}
+document.addEventListener("click", async (e) => {
+  const f = e.target.closest("[data-filter]");
+  if (f) { state.filter = f.dataset.filter; renderOrders($("#main")); return; }
+  const btn = e.target.closest("[data-act]"); if (!btn) return;
+  const card = btn.closest(".ocard"), id = card && card.dataset.id, o = id && state.orders.get(id), act = btn.dataset.act;
+  if (act === "copy") { toast((await copyText(btn.dataset.text)) ? "Copied" : "Couldn't copy", 1600); return; }
+  if (act === "copy-shop") { toast((await copyText(shopLink())) ? "Shop link copied" : "Couldn't copy", 2000); return; }
+  if (act === "photo" && o) { openSheet(`<div class="sheet-head"><h2>${esc(o.code)}</h2><button type="button" class="icon-btn" data-close aria-label="Close">${svg("x", 20)}</button></div><img class="bigpic" src="${o.photos[Number(btn.dataset.n)] || ""}" alt="Reference picture">`); return; }
+  if (act === "clear-cancelled") { confirmTap(btn, "Tap again to delete them all", clearCancelled); return; }
+  if (!o) return;
+  const amount = amountOf(o);
+  if (act === "status") {
+    const to = btn.dataset.to, extra = to === "done" && amount > 0 ? { paid: amount } : {};
+    patch(id, { status: to, ...extra }, `${o.code} is now ${STAGE[to].label.toLowerCase()}`);
+  } else if (act === "downpaid") patch(id, { status: "confirmed", paid: Math.max(o.paid, o.down) }, "Down payment saved. Order confirmed.");
+  else if (act === "paid") patch(id, { paid: amount }, "Marked as paid");
+  else if (act === "quote" || act === "msg") { state.editing = { id, kind: act }; rerender(id); const first = $(`.ocard[data-id="${CSS.escape(id)}"] input, .ocard[data-id="${CSS.escape(id)}"] textarea`); if (first) first.focus(); }
+  else if (act === "close-edit") { state.editing = null; rerender(id); }
+  else if (act === "cancel") confirmTap(btn, "Tap again to cancel", () => patch(id, { status: "cancelled" }, "Order cancelled"));
+  else if (act === "delete") confirmTap(btn, "Tap again to delete", async () => { try { await db.doc(`orders/${id}`).delete(); toast("Order deleted", 2000); } catch (err) { toast(friendlyError(err), 5000); } });
+});
+async function clearCancelled() {
+  const ids = [...state.orders.values()].filter((o) => o.status === "cancelled").map((o) => o.id);
+  try { for (let i = 0; i < ids.length; i += 400) { const b = db.batch(); ids.slice(i, i + 400).forEach((id) => b.delete(db.doc(`orders/${id}`))); await b.commit(); } toast(`Deleted ${plural(ids.length, "order")}`, 2500); }
+  catch (err) { toast(friendlyError(err), 5000); }
+}
+document.addEventListener("input", (e) => {
+  const form = e.target.closest("[data-form=quote]");
+  if (form && e.target.name === "price") { const half = round2(num(e.target.value) / 2); form.elements.down.placeholder = half ? `Half: ${half}` : "Usually half"; }
+});
+document.addEventListener("submit", async (e) => {
+  const form = e.target.closest("[data-form]"); if (!form) return;
+  e.preventDefault();
+  const card = form.closest(".ocard"), id = card.dataset.id, o = state.orders.get(id), err = $("[data-err]", form), f = form.elements;
+  const fail = (m) => { err.textContent = m; err.hidden = false; };
+  if (form.dataset.form === "quote") {
+    const price = num(f.price.value), down = num(f.down.value);
+    if (!price) return fail("Enter the price.");
+    if (down > price) return fail("The down payment can't be more than the price.");
+    if (f.readyBy.value && !isDay(f.readyBy.value)) return fail("That date doesn't look right.");
+    const fields = { quote: price, down, readyBy: f.readyBy.value, reply: text(f.reply.value, 400) };
+    if (o.status === "new" || o.status === "quoted") fields.status = "quoted";
+    state.editing = null; await patch(id, fields, o.status === "new" ? "Quote sent. The customer can see it now." : "Quote saved"); rerender(id);
+  } else {
+    state.editing = null; await patch(id, { reply: text(f.reply.value, 400) }, "Message saved"); rerender(id);
+  }
+});
+
+/* ---------- send orders to the phone app ---------- */
+const canExport = (o) => ["confirmed", "making", "ready"].includes(o.status);
+function toAppOrder(o) {
+  const price = amountOf(o), design = (o.kind === "custom" ? `${o.custom.design}${o.custom.qty > 1 ? ` (×${o.custom.qty})` : ""}` : itemsText(o)).slice(0, 200);
+  const notes = [`Web order ${o.code}`, o.contact, o.method === "delivery" ? `Delivery: ${o.address}` : "Pickup", o.notes].filter(Boolean).join(" · ").slice(0, 500);
+  return {
+    id: o.id, customer: o.name.slice(0, 80), design: design || "Web order", colors: o.kind === "custom" ? o.custom.colors : "", price,
+    down: Math.min(o.paid, price), downPay: o.pay === "gcash" ? "gcash" : "cash", cost: 0,
+    due: o.wanted || o.readyBy || "", notes, status: o.status === "ready" ? "ready" : "todo", createdAt: o.createdAt || Date.now(), claimedAt: 0, saleId: ""
+  };
+}
+function saveFile(name, body) {
+  const url = URL.createObjectURL(new Blob([body], { type: "application/json" }));
+  const a = document.createElement("a"); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+document.addEventListener("click", (e) => {
+  if (e.target.closest("#toggle-open")) { db.doc("settings/shop").set({ closed: !state.settings.closed }, { merge: true }).catch((err) => toast(friendlyError(err), 4000)); }
+  if (e.target.closest("#export")) {
+    const orders = [...state.orders.values()].filter(canExport).map(toAppOrder);
+    saveFile(`web-orders-${todayKey()}.json`, JSON.stringify({ app: "shyden-studio", version: 3, exportedAt: new Date().toISOString(), items: [], sales: [], orders, deals: [] }));
+    toast(`Saved ${plural(orders.length, "order")}. In the app, open Transfer and choose this file.`, 6000);
+  }
+});
+
+/* ---------- products ---------- */
+function renderProducts(main) {
+  const list = [...state.products.values()].sort((a, b) => b.createdAt - a.createdAt || a.name.localeCompare(b.name));
+  main.innerHTML = `<div class="row2"><button type="button" class="btn primary" id="add-product">${svg("plus", 18)} Add a product</button><button type="button" class="btn soft" id="from-app">${svg("down", 18)} Copy items from the app</button></div>
+    <input type="file" id="backup-file" accept=".json,application/json" hidden>
+    ${!state.loaded.products ? '<div style="padding:40px 0"><div class="spin" role="status" aria-label="Loading"></div></div>' : list.length ? `<div class="rows">${list.map((p) => `<article class="card prow${p.hidden || p.soldOut ? " dim" : ""}" data-pid="${esc(p.id)}">
+      <div class="thumb">${p.photo ? `<img src="${p.photo}" alt="">` : `<div class="photo-ph">${svg("yarn", 28)}</div>`}</div>
+      <div class="meta"><div style="display:flex;justify-content:space-between;gap:10px"><b>${esc(p.name)}</b><b>${peso(p.price)}</b></div>
+        <div class="small muted">${esc(p.category)}${p.hidden ? " · hidden from customers" : ""}</div>
+        <div class="tog"><label class="check"><input type="checkbox" data-flag="soldOut"${p.soldOut ? " checked" : ""}> Sold out</label><label class="check"><input type="checkbox" data-flag="hidden"${p.hidden ? " checked" : ""}> Hide</label>
+          <button type="button" class="btn ghost sm" data-edit="${esc(p.id)}">Edit</button></div></div></article>`).join("")}</div>`
+      : `<div class="empty"><h3>No products yet</h3><p>Add your first piece, or copy your items from the Cozy Counter app so you don't type them again.</p></div>`}`;
+}
+document.addEventListener("click", (e) => {
+  if (e.target.closest("#add-product")) openProduct(null);
+  if (e.target.closest("#from-app")) $("#backup-file").click();
+  const edit = e.target.closest("[data-edit]"); if (edit) openProduct(edit.dataset.edit);
+});
+document.addEventListener("change", async (e) => {
+  const flag = e.target.closest("[data-flag]");
+  if (flag) {
+    const id = flag.closest("[data-pid]").dataset.pid;
+    try { await db.doc(`products/${id}`).update({ [flag.dataset.flag]: flag.checked, updatedAt: Date.now() }); }
+    catch (err) { flag.checked = !flag.checked; toast(friendlyError(err), 4000); }
+  }
+  if (e.target.id === "backup-file") importBackup(e.target.files[0], e.target);
+  if (e.target.id === "p-photo") pickPhoto(e.target);
+});
+
+let editPhoto = "";
+function openProduct(id) {
+  const p = id ? state.products.get(id) : { name: "", price: "", category: "", desc: "", photo: "", soldOut: false, hidden: false };
+  if (!p) return;
+  editPhoto = p.photo;
+  const cats = [...new Set([...state.products.values()].map((x) => x.category))];
+  openSheet(`<div class="sheet-head"><h2>${id ? "Edit product" : "New product"}</h2><button type="button" class="icon-btn" data-close aria-label="Close">${svg("x", 20)}</button></div>
+    <form class="form" id="p-form" data-id="${esc(id || "")}" novalidate>
+      <div class="field"><span class="lbl">Photo</span><div class="row2"><div class="thumb" id="p-thumb" style="width:96px;height:96px;border-radius:14px;overflow:hidden;background:var(--soft)"></div>
+        <div style="display:grid;gap:8px"><button type="button" class="btn soft sm" id="p-pick">${svg("photo", 18)} Choose photo</button><button type="button" class="btn ghost sm" id="p-clear">Remove photo</button></div></div>
+        <input type="file" id="p-photo" accept="image/*" hidden></div>
+      <div class="field"><label for="p-name">Name</label><input type="text" id="p-name" maxlength="80" required value="${esc(p.name)}" placeholder="Frog keychain"></div>
+      <div class="two keep"><div class="field"><label for="p-price">Price (₱)</label><input type="number" id="p-price" min="1" step="1" inputmode="decimal" required value="${p.price || ""}"></div>
+        <div class="field"><label for="p-cat">Category</label><input type="text" id="p-cat" list="cats" maxlength="40" value="${esc(p.category === "Others" && !id ? "" : p.category)}" placeholder="Keychains"><datalist id="cats">${cats.map((c) => `<option value="${esc(c)}">`).join("")}</datalist></div></div>
+      <div class="field"><label for="p-desc">Short description (optional)</label><textarea id="p-desc" maxlength="240" rows="3">${esc(p.desc)}</textarea></div>
+      <label class="check"><input type="checkbox" id="p-out"${p.soldOut ? " checked" : ""}> Sold out</label>
+      <label class="check"><input type="checkbox" id="p-hide"${p.hidden ? " checked" : ""}> Hide from customers</label>
+      <div class="err" id="p-err" role="alert" hidden></div>
+      <button type="submit" class="btn primary block" id="p-save">Save product</button>
+      ${id ? '<button type="button" class="btn danger block" id="p-del">Delete product</button>' : ""}
+    </form>`);
+  drawThumb();
+  $("#p-pick").onclick = () => $("#p-photo").click();
+  $("#p-clear").onclick = () => { editPhoto = ""; drawThumb(); };
+  $("#p-del") && ($("#p-del").onclick = (ev) => confirmTap(ev.currentTarget, "Tap again to delete", async () => { try { await db.doc(`products/${id}`).delete(); closeSheet(); toast("Product deleted", 2000); } catch (err) { toast(friendlyError(err), 4000); } }));
+  $("#p-form").addEventListener("submit", saveProduct);
+}
+const drawThumb = () => { const t = $("#p-thumb"); if (t) t.innerHTML = editPhoto ? `<img src="${editPhoto}" alt="" style="width:100%;height:100%;object-fit:cover;display:block">` : `<div class="photo-ph">${svg("yarn", 32)}</div>`; };
+async function shrink(file) {
+  let url = await resizeFile(file, 520, 0.72);
+  if (url.length > 180000) url = await resizeFile(file, 400, 0.6);
+  return url;
+}
+async function pickPhoto(input) {
+  const file = input.files[0]; input.value = ""; if (!file) return;
+  try { editPhoto = await shrink(file); drawThumb(); } catch (err) { toast(friendlyError(err), 4000); }
+}
+async function saveProduct(e) {
+  e.preventDefault();
+  const form = e.currentTarget, id = form.dataset.id, err = $("#p-err"), btn = $("#p-save");
+  const name = text($("#p-name").value, 80), price = num($("#p-price").value);
+  if (!name) { err.textContent = "Enter a name."; err.hidden = false; return; }
+  if (!price) { err.textContent = "Enter a price."; err.hidden = false; return; }
+  const data = { name, price, category: text($("#p-cat").value, 40) || "Others", desc: text($("#p-desc").value, 240), photo: editPhoto, soldOut: $("#p-out").checked, hidden: $("#p-hide").checked, updatedAt: Date.now() };
+  err.hidden = true; btn.disabled = true; btn.textContent = "Saving…";
+  try {
+    if (id) await db.doc(`products/${id}`).update(data);
+    else await db.collection("products").doc().set({ ...data, createdAt: Date.now() });
+    closeSheet(); toast("Saved", 1800);
+  } catch (ex) { err.textContent = friendlyError(ex); err.hidden = false; btn.disabled = false; btn.textContent = "Save product"; }
+}
+
+/* ---------- copy the app's items into the shop ---------- */
+let candidates = [];
+async function importBackup(file, input) {
+  input.value = ""; if (!file) return;
+  let data = null; try { data = JSON.parse(await file.text()); } catch (e) {}
+  if (!data || data.app !== "shyden-studio" || !Array.isArray(data.items)) { toast("That file isn't a backup from the app.", 5000); return; }
+  const have = new Set([...state.products.values()].map((p) => p.name.toLowerCase()));
+  candidates = data.items.filter((i) => i && typeof i === "object").map((i) => ({
+    name: text(i.name, 80), price: num(i.price), category: text(i.category, 40) || "Others", photo: safeImg(i.photo), soldOut: Number(i.stock) <= 0
+  })).filter((c) => c.name && c.price > 0 && !have.has(c.name.toLowerCase()));
+  if (!candidates.length) { toast("Everything in that backup is already in your shop.", 4500); return; }
+  openSheet(`<div class="sheet-head"><h2>Copy from the app</h2><button type="button" class="icon-btn" data-close aria-label="Close">${svg("x", 20)}</button></div>
+    <p class="muted" style="margin-bottom:8px">Pick what to add. Pieces with no stock are added as "sold out". You can change anything after.</p>
+    <div id="pick-list">${candidates.map((c, i) => `<label class="pickrow"><input type="checkbox" data-pick="${i}" checked><span><b>${esc(c.name)}</b><br><span class="small muted">${esc(c.category)}${c.soldOut ? " · sold out" : ""}</span></span><b>${peso(c.price)}</b></label>`).join("")}</div>
+    <div class="err" id="pick-err" role="alert" hidden style="margin-top:12px"></div>
+    <button type="button" class="btn primary block" id="pick-go" style="margin-top:14px">Add selected to my shop</button>`);
+  $("#pick-go").onclick = addPicked;
+}
+async function addPicked() {
+  const chosen = $$("[data-pick]:checked").map((c) => candidates[Number(c.dataset.pick)]), btn = $("#pick-go"), err = $("#pick-err");
+  if (!chosen.length) { err.textContent = "Pick at least one item."; err.hidden = false; return; }
+  btn.disabled = true; let n = 0;
+  try {
+    for (let i = 0; i < chosen.length; i += 15) {
+      const batch = db.batch(), now = Date.now();
+      for (const [k, c] of chosen.slice(i, i + 15).entries()) {
+        let photo = c.photo; if (photo) { try { photo = await resizeDataUrl(photo, 520, 0.72); } catch (e) { photo = ""; } }
+        batch.set(db.collection("products").doc(), { name: c.name, price: c.price, category: c.category, desc: "", photo, soldOut: c.soldOut, hidden: false, createdAt: now - n - k, updatedAt: now });
+      }
+      await batch.commit(); n += Math.min(15, chosen.length - i); btn.textContent = `Added ${n} of ${chosen.length}…`;
+    }
+    closeSheet(); toast(`Added ${plural(n, "product")}`, 3000);
+  } catch (ex) { err.textContent = `Stopped after ${n}. ${friendlyError(ex)}`; err.hidden = false; btn.disabled = false; btn.textContent = "Try again"; }
+}
+
+/* ---------- shop settings ---------- */
+function renderSettings(main) {
+  const s = state.settings;
+  main.innerHTML = `<div class="card sect"><h2>Your shop link</h2><p class="muted small">Send this to customers or put it on your Facebook page.</p><div class="linkbox">${esc(shopLink())}</div>
+      <button type="button" class="btn soft" data-act="copy-shop">${svg("copy", 18)} Copy shop link</button></div>
+    <form class="card sect form" id="set-form" novalidate>
+      <h2>Shop details</h2>
+      <div class="field"><label for="s-name">Shop name</label><input type="text" id="s-name" maxlength="40" value="${esc(s.name)}"></div>
+      <div class="field"><label for="s-tag">Tagline</label><input type="text" id="s-tag" maxlength="90" value="${esc(s.tagline)}"></div>
+      <div class="field"><label for="s-ann">Announcement (optional)</label><input type="text" id="s-ann" maxlength="200" value="${esc(s.announcement)}" placeholder="Example: Orders placed after Dec 20 ship in January"><span class="hint">Shown at the top of your shop.</span></div>
+      <div class="field"><label for="s-msg">Message when the shop is closed</label><input type="text" id="s-msg" maxlength="200" value="${esc(s.closedMsg)}"><span class="hint">Use "Close the shop" on the Orders page to switch it on.</span></div>
+      <h2 style="margin-top:6px">Payment and contact</h2>
+      <div class="two"><div class="field"><label for="s-gn">GCash number</label><input type="tel" id="s-gn" maxlength="30" inputmode="tel" value="${esc(s.gcashNumber)}" placeholder="09xx xxx xxxx"></div>
+        <div class="field"><label for="s-gname">GCash account name</label><input type="text" id="s-gname" maxlength="60" value="${esc(s.gcashName)}"></div></div>
+      <div class="field"><label for="s-fb">Messenger</label><input type="text" id="s-fb" maxlength="200" value="${esc(s.messenger)}" placeholder="Your Facebook page name, like shydenstudio"><span class="hint">Customers get a button to message you with their order details.</span></div>
+      <h2 style="margin-top:6px">Pickup and delivery</h2>
+      <div class="field"><label for="s-pick">Pickup note</label><input type="text" id="s-pick" maxlength="200" value="${esc(s.pickupNote)}" placeholder="Where and when customers can pick up"></div>
+      <div class="two"><div class="field"><label for="s-fee">Delivery fee (₱)</label><input type="number" id="s-fee" min="0" step="1" inputmode="decimal" value="${s.deliveryFee || ""}" placeholder="0"></div>
+        <div class="field"><label for="s-dnote">Delivery note</label><input type="text" id="s-dnote" maxlength="200" value="${esc(s.deliveryNote)}" placeholder="Metro Manila only"></div></div>
+      <h2 style="margin-top:6px">Custom orders</h2>
+      <label class="check"><input type="checkbox" id="s-custom"${s.customOn ? " checked" : ""}> Accept custom order requests</label>
+      <div class="field"><label for="s-cnote">Note above the custom form</label><textarea id="s-cnote" maxlength="300" rows="3" placeholder="Most custom pieces take 5 to 7 days.">${esc(s.customNote)}</textarea></div>
+      <div class="err" id="s-err" role="alert" hidden></div>
+      <button class="btn primary block" type="submit" id="s-save">Save settings</button>
+    </form>
+    <div class="card sect"><h2>This device</h2>
+      <label class="check"><input type="checkbox" id="s-wake"${wakeOn ? " checked" : ""}> Keep the screen on while this page is open</label>
+      <p class="small muted">New orders only beep while this page is open. Leave it open on a phone or tablet at your workspace.</p></div>`;
+  $("#set-form").addEventListener("submit", saveSettings);
+  $("#s-wake").addEventListener("change", (e) => { wakeOn = e.target.checked; LS.set("shop-admin-wake", wakeOn); keepAwake(); });
+}
+async function saveSettings(e) {
+  e.preventDefault();
+  const err = $("#s-err"), btn = $("#s-save"), messenger = text($("#s-fb").value, 200);
+  if (messenger && !messengerUrl(messenger)) { err.textContent = "Messenger: type your page name (like shydenstudio) or a link that starts with https://."; err.hidden = false; return; }
+  const data = {
+    name: text($("#s-name").value, 40) || DEFAULTS.name, tagline: text($("#s-tag").value, 90), announcement: text($("#s-ann").value, 200),
+    closedMsg: text($("#s-msg").value, 200) || DEFAULTS.closedMsg, gcashNumber: text($("#s-gn").value, 30), gcashName: text($("#s-gname").value, 60), messenger,
+    pickupNote: text($("#s-pick").value, 200), deliveryFee: num($("#s-fee").value), deliveryNote: text($("#s-dnote").value, 200),
+    customOn: $("#s-custom").checked, customNote: text($("#s-cnote").value, 300)
+  };
+  err.hidden = true; btn.disabled = true; btn.textContent = "Saving…";
+  try { await db.doc("settings/shop").set(data, { merge: true }); toast("Settings saved", 2200); }
+  catch (ex) { err.textContent = friendlyError(ex); err.hidden = false; }
+  btn.disabled = false; btn.textContent = "Save settings";
+}
+start();
+})();
+</script>
+</body>
+</html>

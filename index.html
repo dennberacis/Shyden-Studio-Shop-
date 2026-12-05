@@ -1,0 +1,888 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shyden Studio</title>
+<meta name="description" content="Handmade crochet. Order ready-made pieces or ask for a custom one.">
+<meta name="theme-color" content="#7a22c9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000'/%3E%3Ccircle cx='31' cy='30' r='19' fill='%238b2fe0'/%3E%3Cpath d='M15 22c10-5 24-4 33 3M13 33c11-5 26-4 36 3M20 46c8-7 18-10 27-8' stroke='%23e6d0ff' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+/* Shared look for the shop page and the admin panel. Light by default, dark when the phone is dark. */
+:root {
+  --bg: #faf6fd; --surface: #ffffff; --line: #e4d9ef; --ink: #1e1428; --muted: #5f5470; --faint: #85799a;
+  --accent: #7a22c9; --on-accent: #ffffff; --accent-text: #6a19b3; --soft: #f1e8fa;
+  --good: #11724b; --good-bg: #dcf4e8; --warn: #8a5a00; --warn-bg: #fff0cc; --bad: #b4233f; --bad-bg: #fde3e9;
+  --scrim: rgba(20, 10, 30, .55); --shadow: 0 1px 2px rgba(40, 10, 70, .06), 0 6px 20px rgba(40, 10, 70, .06);
+  --font: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --display: "Fraunces", Georgia, "Times New Roman", serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0b090e; --surface: #16121b; --line: #2c2834; --ink: #f5f3f8; --muted: #b0a8bd; --faint: #8b8397;
+    --accent: #8b2fe0; --on-accent: #ffffff; --accent-text: #c99bff; --soft: #261839;
+    --good: #3ddc9a; --good-bg: #0b2a1e; --warn: #fbbf5c; --warn-bg: #33230a; --bad: #ff8099; --bad-bg: #36101a;
+    --scrim: rgba(0, 0, 0, .7); --shadow: none;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 var(--font); }
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { line-height: 1.2; text-wrap: balance; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+img { max-width: 100%; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--accent-text); outline-offset: 2px; }
+.wrap { max-width: var(--w, 980px); margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.muted { color: var(--muted); }
+.faint { color: var(--faint); }
+.small { font-size: 13px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* buttons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 18px; border: 1.5px solid transparent; border-radius: 12px; font-weight: 700; text-decoration: none; line-height: 1.1; text-align: center; }
+.btn.primary { background: var(--accent); color: var(--on-accent); }
+.btn.soft { background: var(--soft); color: var(--accent-text); }
+.btn.ghost { background: transparent; border-color: var(--line); color: var(--ink); }
+.btn.danger { background: var(--bad-bg); color: var(--bad); }
+.btn.good { background: var(--good-bg); color: var(--good); }
+.btn.sm { min-height: 38px; padding: 0 14px; font-size: 14px; border-radius: 10px; }
+.btn.block { display: flex; width: 100%; }
+.btn[disabled] { opacity: .5; cursor: not-allowed; }
+.btn svg, .icon-btn svg { flex: none; }
+.icon-btn { display: inline-grid; place-items: center; width: 40px; height: 40px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); }
+
+/* forms */
+.field { display: grid; gap: 6px; min-width: 0; }
+.field > label, .lbl { font-size: 13px; font-weight: 700; color: var(--muted); }
+.field .hint { font-size: 12.5px; color: var(--faint); }
+input[type=text], input[type=email], input[type=password], input[type=tel], input[type=number], input[type=date], input[type=url], select, textarea {
+  width: 100%; min-height: 46px; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); font-size: 16px;
+}
+textarea { min-height: 88px; resize: vertical; }
+input::placeholder, textarea::placeholder { color: var(--faint); }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--soft); }
+.form { display: grid; gap: 14px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 420px) { .two.keep { grid-template-columns: 1fr 1fr; } .two:not(.keep) { grid-template-columns: 1fr; } }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+.seg label { position: relative; display: block; }
+.seg input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.seg span { display: grid; place-items: center; min-height: 46px; padding: 6px 10px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); font-weight: 700; font-size: 14px; text-align: center; line-height: 1.2; }
+.seg input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.seg input:focus-visible + span { outline: 3px solid var(--accent-text); outline-offset: 2px; }
+.check { display: flex; gap: 10px; align-items: center; min-height: 44px; font-weight: 600; }
+.check input { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }
+.err { padding: 10px 12px; border-radius: 10px; background: var(--bad-bg); color: var(--bad); font-weight: 600; font-size: 14px; }
+.note { padding: 10px 12px; border-radius: 10px; background: var(--soft); color: var(--ink); font-size: 14px; }
+.note.warn { background: var(--warn-bg); color: var(--warn); }
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+
+/* cards, pills, chips */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 800; background: var(--soft); color: var(--accent-text); white-space: nowrap; }
+.pill.warn { background: var(--warn-bg); color: var(--warn); }
+.pill.good { background: var(--good-bg); color: var(--good); }
+.pill.bad { background: var(--bad-bg); color: var(--bad); }
+.pill.plain { background: transparent; border: 1px solid var(--line); color: var(--muted); }
+.chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 6px; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip { flex: none; min-height: 38px; padding: 0 16px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--surface); font-weight: 700; font-size: 14px; }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.chip .n { margin-left: 6px; opacity: .8; font-weight: 800; }
+
+/* sheet */
+.overlay { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center; background: var(--scrim); }
+.sheet { width: 100%; max-width: 580px; max-height: 94vh; max-height: 94dvh; overflow-y: auto; background: var(--bg); border-radius: 22px 22px 0 0; padding: 18px max(16px, env(safe-area-inset-left, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)); overscroll-behavior: contain; }
+@media (min-width: 700px) { .overlay { align-items: center; } .sheet { border-radius: 22px; padding-bottom: 24px; } }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.sheet-head h2 { font-family: var(--display); font-size: 24px; }
+
+.toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 80; max-width: min(92vw, 460px); padding: 12px 18px; border-radius: 14px; background: var(--ink); color: var(--bg); font-weight: 600; font-size: 14px; box-shadow: 0 8px 28px rgba(0, 0, 0, .3); }
+.toast.lift { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+
+.photo-ph { display: grid; place-items: center; width: 100%; height: 100%; background: var(--soft); color: var(--accent-text); }
+.spin { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--accent); animation: spin .8s linear infinite; margin: 0 auto; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation-duration: 2.4s; } }
+.empty { text-align: center; padding: 40px 16px; color: var(--muted); }
+.empty h3 { color: var(--ink); font-family: var(--display); font-size: 21px; margin-bottom: 6px; }
+
+
+/* ----- shop page ----- */
+body { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+.brand { padding-top: calc(14px + env(safe-area-inset-top, 0px)); padding-bottom: 6px; }
+.brand h1 { font-family: var(--display); font-size: 28px; font-weight: 700; letter-spacing: -.01em; }
+.brand p { font-size: 13.5px; margin-top: 2px; }
+.tabsbar { position: sticky; top: 0; z-index: 20; background: var(--bg); border-bottom: 1px solid var(--line); padding-top: env(safe-area-inset-top, 0px); }
+.tabs { display: flex; gap: 4px; }
+.tab { position: relative; flex: 1; min-height: 46px; padding: 0 8px; border: 0; background: none; font-weight: 700; font-size: 14.5px; color: var(--muted); border-bottom: 3px solid transparent; }
+.tab[aria-current="page"] { color: var(--accent-text); border-bottom-color: var(--accent); }
+.tab .badge { display: inline-block; margin-left: 6px; min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: 12px; line-height: 20px; }
+.banner { padding: 10px 0; font-size: 14px; font-weight: 600; background: var(--soft); color: var(--accent-text); }
+.banner.closed { background: var(--warn-bg); color: var(--warn); }
+.banner .wrap { display: flex; gap: 8px; align-items: baseline; }
+main { padding-top: 16px; padding-bottom: 24px; }
+.tools { display: grid; gap: 10px; margin-bottom: 14px; }
+.search { position: relative; }
+.search input { padding-left: 14px; }
+
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (min-width: 640px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; } }
+@media (min-width: 920px) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.p-card { display: flex; flex-direction: column; overflow: hidden; }
+.p-photo { position: relative; aspect-ratio: 1; background: var(--soft); }
+.p-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.p-photo .pill { position: absolute; left: 8px; top: 8px; }
+.p-card.out .p-photo img { opacity: .45; filter: grayscale(.6); }
+.p-info { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px 12px; flex: 1; }
+.p-info h3 { font-size: 15px; font-weight: 700; line-height: 1.25; }
+.p-info .desc { font-size: 13px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.p-buy { margin-top: auto; padding-top: 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; }
+.price { font-weight: 800; font-size: 16px; }
+.stepper { display: inline-flex; align-items: center; border: 1.5px solid var(--accent); border-radius: 12px; overflow: hidden; }
+.stepper button { display: grid; place-items: center; width: 38px; height: 38px; border: 0; background: var(--soft); color: var(--accent-text); }
+.stepper output { min-width: 30px; text-align: center; font-weight: 800; }
+
+.cartbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; padding: 10px max(16px, env(safe-area-inset-left, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)); pointer-events: none; }
+.cartbar button { pointer-events: auto; display: flex; align-items: center; gap: 10px; width: 100%; max-width: 560px; margin: 0 auto; min-height: 56px; padding: 0 18px; border: 0; border-radius: 16px; background: var(--accent); color: var(--on-accent); font-weight: 800; box-shadow: 0 8px 24px rgba(90, 20, 150, .35); }
+.cartbar .grow { flex: 1; text-align: left; }
+
+.lines { display: grid; gap: 10px; }
+.line { display: grid; grid-template-columns: 52px 1fr auto; gap: 12px; align-items: center; }
+.line .thumb { width: 52px; height: 52px; border-radius: 10px; overflow: hidden; background: var(--soft); }
+.line .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.line b { font-size: 14.5px; }
+.sum { display: grid; gap: 6px; padding: 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
+.sum div { display: flex; justify-content: space-between; gap: 12px; }
+.sum .total { font-size: 18px; font-weight: 800; padding-top: 8px; border-top: 1px dashed var(--line); }
+.panel { display: grid; gap: 12px; padding: 16px; }
+.panel h2 { font-family: var(--display); font-size: 21px; }
+.gbox { padding: 12px 14px; border-radius: 12px; background: var(--soft); display: grid; gap: 4px; }
+.gbox .num { font-size: 20px; font-weight: 800; letter-spacing: .02em; color: var(--accent-text); }
+
+.pics { display: flex; gap: 10px; flex-wrap: wrap; }
+.pic { position: relative; width: 84px; height: 84px; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: var(--soft); }
+.pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pic button { position: absolute; right: 4px; top: 4px; display: grid; place-items: center; width: 26px; height: 26px; border: 0; border-radius: 50%; background: rgba(0, 0, 0, .65); color: #fff; }
+.addpic { display: grid; place-items: center; gap: 2px; align-content: center; width: 84px; height: 84px; border: 1.5px dashed var(--accent); border-radius: 12px; background: transparent; color: var(--accent-text); font-size: 12px; font-weight: 700; }
+
+.olist { display: grid; gap: 10px; }
+.orow { display: grid; gap: 6px; padding: 14px 16px; text-align: left; width: 100%; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.orow .top2 { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+.steps { display: flex; margin: 4px 0 2px; }
+.steps li { position: relative; flex: 1; list-style: none; text-align: center; font-size: 11.5px; font-weight: 700; color: var(--faint); padding-top: 24px; }
+.steps { padding: 0; }
+.steps li::before { content: ""; position: absolute; left: 50%; top: 5px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--line); z-index: 1; }
+.steps li::after { content: ""; position: absolute; left: -50%; right: 50%; top: 11px; height: 3px; background: var(--line); }
+.steps li:first-child::after { display: none; }
+.steps li.done { color: var(--accent-text); }
+.steps li.done::before, .steps li.done::after { background: var(--accent); }
+.steps li.now { color: var(--ink); }
+.steps li.now::before { box-shadow: 0 0 0 4px var(--soft); }
+.kv { display: grid; grid-template-columns: 110px 1fr; gap: 4px 12px; font-size: 14px; }
+.kv dt { color: var(--muted); font-weight: 600; }
+.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.itemrow { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px dashed var(--line); }
+.itemrow:last-child { border-bottom: 0; }
+.photos { display: flex; gap: 8px; flex-wrap: wrap; }
+.photos img { width: 84px; height: 84px; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); }
+.hello { text-align: center; padding: 22px 16px; }
+.hello .tick { display: grid; place-items: center; width: 52px; height: 52px; margin: 0 auto 10px; border-radius: 50%; background: var(--good-bg); color: var(--good); }
+.hello h2 { font-family: var(--display); font-size: 26px; }
+.code { display: inline-block; margin-top: 8px; padding: 4px 14px; border-radius: 10px; background: var(--soft); color: var(--accent-text); font-weight: 800; letter-spacing: .06em; font-size: 18px; }
+.back { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 12px; border: 0; background: none; color: var(--accent-text); font-weight: 700; min-height: 40px; padding: 0; }
+footer { padding: 8px 0 28px; text-align: center; font-size: 12.5px; color: var(--faint); }
+</style>
+</head>
+<body>
+<noscript><div class="wrap" style="padding:40px 16px"><p>This shop needs JavaScript to work.</p></div></noscript>
+<div id="app">
+  <header class="wrap brand">
+    <h1 id="shop-name">Shyden Studio</h1>
+    <p class="muted" id="tagline"></p>
+  </header>
+  <nav class="tabsbar" aria-label="Pages"><div class="wrap tabs">
+    <button type="button" class="tab" data-go="shop">Shop</button>
+    <button type="button" class="tab" data-go="custom" id="tab-custom">Custom order</button>
+    <button type="button" class="tab" data-go="orders">My orders<span class="badge" id="orders-n" hidden></span></button>
+  </div></nav>
+  <div class="banner" id="banner" hidden><div class="wrap"></div></div>
+  <main class="wrap" id="main" aria-live="polite"></main>
+  <footer class="wrap" id="foot"></footer>
+</div>
+<div class="cartbar" id="cartbar" hidden>
+  <button type="button" id="open-cart"><span aria-hidden="true" id="cart-ico"></span><span class="grow" id="cart-label"></span><span id="cart-total"></span></button>
+</div>
+<div class="overlay" id="overlay" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title"></div></div>
+
+<script src="config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+/* Shared helpers for the shop page and the admin panel. */
+"use strict";
+const CFG = window.SHOP_CONFIG || {};
+const FB = CFG.firebase || {};
+const configured = Boolean(FB.apiKey && FB.projectId) && !/paste|your_|xxxx/i.test(`${FB.apiKey}${FB.projectId}`);
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const round2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
+const num = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? round2(Math.min(n, 1e7)) : 0; };
+const whole = (v, max) => { const n = Math.floor(Number(v)); return Number.isFinite(n) && n > 0 ? Math.min(n, max) : 0; };
+const text = (v, max) => String(v ?? "").trim().slice(0, max);
+const peso = (n) => { n = Number(n) || 0; return "₱" + n.toLocaleString("en-PH", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 }); };
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+/* a picture is only shown if it is a plain embedded image. Order documents can be written by anyone. */
+const safeImg = (v) => typeof v === "string" && v.length < 900000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v) ? v : "";
+const millis = (v) => (v && typeof v.toMillis === "function" ? v.toMillis() : Number(v) || 0);
+const isDay = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && new Date(Date.parse(v)).toISOString().startsWith(v);
+const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const fmtDay = (key) => (isDay(key) ? new Date(`${key}T12:00:00`).toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric" }) : "");
+const fmtWhen = (ms) => (ms ? new Date(ms).toLocaleString("en-PH", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "");
+const ago = (ms) => {
+  if (!ms) return "";
+  const s = Math.max(0, Math.round((Date.now() - ms) / 1000));
+  if (s < 60) return "just now";
+  if (s < 3600) return `${Math.round(s / 60)} min ago`;
+  if (s < 86400) return `${Math.round(s / 3600)} hr ago`;
+  return `${Math.round(s / 86400)} d ago`;
+};
+
+const ICON = {
+  yarn: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="M4.2 8c4-2 9-1.5 13.2 1M3.3 12.5c4.5-2.2 10.5-1.6 15 1.4M6.5 17.3c3.3-3 8-4.3 12-3.7M8.5 3.7c1.7 3 2.4 7 1.3 13.5M13.5 3.2c-.4 4-.1 8.600 2.300 13.200"/><path d="M17.500 17.500c1.500 1 2.700 2.600 3.500 4.500"/></svg>',
+  bag: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7h12l1 13H5L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>',
+  plus: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+  minus: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>',
+  x: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  check: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>',
+  copy: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>',
+  chat: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.800 7L4 20l1.100-3.800A8 8 0 1 1 20 12z"/></svg>',
+  photo: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.800"/><path d="M21 16l-5-5-9 9"/></svg>',
+  down: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>',
+  bell: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.500 2h-15L6 17z"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>',
+  mute: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 9-5.200M18 11v6l1.500 2H8"/><path d="M3 3l18 18"/></svg>'
+};
+const svg = (name, size = 20) => ICON[name].replaceAll("{s}", size);
+
+let toastTimer = 0;
+function toast(message, ms = 3200, lift = false) {
+  let el = $("#toast");
+  if (!el) { el = document.createElement("div"); el.id = "toast"; el.className = "toast"; el.setAttribute("role", "status"); document.body.append(el); }
+  el.textContent = message; el.classList.toggle("lift", lift); el.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, ms);
+}
+
+async function copyText(value) {
+  try { await navigator.clipboard.writeText(value); return true; } catch (e) {}
+  try {
+    const area = document.createElement("textarea");
+    area.value = value; area.setAttribute("readonly", ""); area.style.cssText = "position:fixed;left:-9999px;top:0";
+    document.body.append(area); area.select(); const ok = document.execCommand("copy"); area.remove(); return ok;
+  } catch (e) { return false; }
+}
+
+/* "shydenstudio", "m.me/shydenstudio" or a Facebook page address all become a Messenger link. Only https is used. */
+function messengerUrl(value) {
+  let v = String(value ?? "").trim();
+  if (!v) return "";
+  const fb = v.match(/^https?:\/\/(?:www\.|m\.)?(?:facebook|fb)\.com\/([^/?#]+)/i);
+  if (fb && fb[1].toLowerCase() !== "profile.php") return `https://m.me/${encodeURIComponent(fb[1])}`;
+  if (/^https:\/\//i.test(v)) return v;
+  if (/^http:\/\//i.test(v)) return "";
+  v = v.replace(/^@/, "").replace(/^(?:www\.)?m\.me\//i, "");
+  return /^[A-Za-z0-9._-]{3,80}$/.test(v) ? `https://m.me/${v}` : "";
+}
+
+function startFirebase(withAuth) {
+  if (typeof firebase === "undefined") throw new Error("The Firebase files did not load. Check your internet.");
+  if (!firebase.apps.length) firebase.initializeApp(FB);
+  const db = firebase.firestore();
+  try { db.settings({ experimentalAutoDetectLongPolling: true, merge: true }); } catch (e) {}
+  return { db, auth: withAuth ? firebase.auth() : null };
+}
+
+/* ---------- pictures: shrink before they go into the database ---------- */
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error("That picture could not be opened. Try a JPG or PNG."));
+    img.src = src;
+  });
+}
+function scaled(img, edge, quality) {
+  const k = Math.min(1, edge / Math.max(img.naturalWidth, img.naturalHeight));
+  const w = Math.max(1, Math.round(img.naturalWidth * k)), h = Math.max(1, Math.round(img.naturalHeight * k));
+  const canvas = document.createElement("canvas"); canvas.width = w; canvas.height = h;
+  const ctx = canvas.getContext("2d"); ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, w, h); ctx.drawImage(img, 0, 0, w, h);
+  return canvas.toDataURL("image/jpeg", quality);
+}
+async function resizeFile(file, edge, quality) {
+  if (!file || !/^image\//.test(file.type)) throw new Error("Please choose a picture.");
+  const url = URL.createObjectURL(file);
+  try { return scaled(await loadImage(url), edge, quality); } finally { URL.revokeObjectURL(url); }
+}
+const resizeDataUrl = async (src, edge, quality) => scaled(await loadImage(src), edge, quality);
+
+function friendlyError(err) {
+  const code = err && err.code ? String(err.code) : "";
+  if (code === "permission-denied") return "Not allowed. The database rules are missing or don't match this account.";
+  if (code === "unavailable" || code === "auth/network-request-failed") return "Can't reach the internet right now.";
+  if (code === "auth/invalid-credential" || code === "auth/wrong-password" || code === "auth/user-not-found" || code === "auth/invalid-login-credentials") return "That email or password isn't right.";
+  if (code === "auth/invalid-email") return "That email address doesn't look right.";
+  if (code === "auth/too-many-requests") return "Too many tries. Wait a few minutes and try again.";
+  if (code === "auth/operation-not-allowed") return "Email sign-in isn't turned on in Firebase yet.";
+  if (code === "auth/user-disabled") return "This account is turned off in Firebase.";
+  if (code === "resource-exhausted") return "The free daily limit was reached. Try again tomorrow.";
+  return (err && err.message) || "Something went wrong.";
+}
+
+/* the screen shown when config.js has not been filled in yet */
+function setupNeededHtml(what) {
+  return `<div class="wrap" style="--w:560px;padding-top:56px;padding-bottom:56px"><div class="card" style="padding:28px 22px;text-align:center">
+    <div style="color:var(--accent-text);margin-bottom:10px">${svg("yarn", 44)}</div>
+    <h1 style="font-family:var(--display);font-size:26px;margin-bottom:10px">${esc(what)} isn't connected yet</h1>
+    <p class="muted">This page needs your Firebase details. Open <b>config.js</b> in your GitHub repository, paste the details from the setup guide, and save. Then reload this page.</p>
+  </div></div>`;
+}
+
+/* What a shop setting, a product and an order look like. Everything read from the database goes through these,
+   because an order can be written by anyone who opens the shop page. */
+const STATUSES = ["new", "quoted", "confirmed", "making", "ready", "done", "cancelled"];
+const DEFAULTS = {
+  name: "Shyden Studio", tagline: "Handmade crochet keychains, hairclips and more", announcement: "",
+  closed: false, closedMsg: "We're taking a short break. You can still look around.",
+  gcashNumber: "", gcashName: "", messenger: "", deliveryFee: 0, deliveryNote: "", pickupNote: "",
+  customOn: true, customNote: ""
+};
+function cleanSettings(raw) {
+  const r = raw && typeof raw === "object" ? raw : {};
+  return {
+    name: text(r.name, 40) || DEFAULTS.name,
+    tagline: r.tagline === undefined ? DEFAULTS.tagline : text(r.tagline, 90),
+    announcement: text(r.announcement, 200),
+    closed: r.closed === true,
+    closedMsg: text(r.closedMsg, 200) || DEFAULTS.closedMsg,
+    gcashNumber: text(r.gcashNumber, 30), gcashName: text(r.gcashName, 60),
+    messenger: text(r.messenger, 200),
+    deliveryFee: num(r.deliveryFee), deliveryNote: text(r.deliveryNote, 200), pickupNote: text(r.pickupNote, 200),
+    customOn: r.customOn !== false, customNote: text(r.customNote, 300)
+  };
+}
+function cleanProduct(raw) {
+  const r = raw && typeof raw === "object" ? raw : {};
+  return {
+    name: text(r.name, 80), price: num(r.price), category: text(r.category, 40) || "Others", desc: text(r.desc, 240),
+    photo: safeImg(r.photo), soldOut: r.soldOut === true, hidden: r.hidden === true, createdAt: millis(r.createdAt)
+  };
+}
+function cleanOrder(raw) {
+  const r = raw && typeof raw === "object" ? raw : {};
+  const c = r.custom && typeof r.custom === "object" ? r.custom : {};
+  const items = (Array.isArray(r.items) ? r.items : []).slice(0, 30).map((i) => ({
+    id: text(i && i.id, 64), name: text(i && i.name, 80) || "Item", price: num(i && i.price), qty: whole(i && i.qty, 99) || 1
+  }));
+  return {
+    code: text(r.code, 16), kind: r.kind === "custom" ? "custom" : "ready",
+    name: text(r.name, 80), contact: text(r.contact, 120), method: r.method === "delivery" ? "delivery" : "pickup",
+    address: text(r.address, 300), wanted: isDay(r.wanted) ? r.wanted : "",
+    pay: r.pay === "gcash" ? "gcash" : "cash", payRef: text(r.payRef, 40), notes: text(r.notes, 600),
+    items,
+    custom: { design: text(c.design, 300), colors: text(c.colors, 120), size: text(c.size, 120), qty: whole(c.qty, 99) || 1, budget: num(c.budget) },
+    photos: (Array.isArray(r.photos) ? r.photos : []).slice(0, 3).map(safeImg).filter(Boolean),
+    subtotal: num(r.subtotal), fee: num(r.fee), total: num(r.total),
+    status: STATUSES.includes(r.status) ? r.status : "new",
+    createdAt: millis(r.createdAt),
+    /* written by the shop only */
+    quote: num(r.quote), down: num(r.down), paid: num(r.paid), readyBy: isDay(r.readyBy) ? r.readyBy : "", reply: text(r.reply, 400)
+  };
+}
+/* what the customer owes: the cart total, or the quote for a custom piece (0 until a quote is sent) */
+const amountOf = (o) => (o.kind === "custom" ? o.quote : o.total);
+const itemsText = (o) => (o.kind === "custom" ? o.custom.design : o.items.map((i) => `${i.qty}× ${i.name}`).join(", "));
+
+</script>
+<script>
+(() => {
+"use strict";
+const LS = {
+  get(key, fallback) { try { const v = localStorage.getItem(key); return v == null ? fallback : JSON.parse(v); } catch (e) { return fallback; } },
+  set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {} }
+};
+const CART = "shyden-shop-cart", PROFILE = "shyden-shop-profile", MINE = "shyden-shop-orders";
+const state = {
+  settings: { ...DEFAULTS }, products: new Map(), loaded: { settings: false, products: false }, problem: "",
+  cat: "All", q: "", cart: new Map(Object.entries(LS.get(CART, {})).map(([k, v]) => [k, whole(v, 20)]).filter(([, v]) => v)),
+  mine: LS.get(MINE, []).filter((m) => m && /^[A-Za-z0-9_-]{6,64}$/.test(m.id)).slice(0, 30), view: "shop", just: "", photos: [], busy: false
+};
+let db = null, stopTrack = null, loadTimer = 0;
+const main = $("#main");
+
+/* ---------- start (called at the very end, once everything below exists) ---------- */
+function start() {
+  if (!configured) {
+    $("#app").innerHTML = setupNeededHtml("The shop");
+    $("#cartbar").hidden = true;
+    return;
+  }
+  try { db = startFirebase(false).db; } catch (e) { state.problem = friendlyError(e); }
+  if (db) listen();
+  route();
+}
+
+function listen() {
+  loadTimer = setTimeout(() => { if (!state.loaded.products) { state.problem = "The shop is taking too long to open. Check your internet and reload."; render(); } }, 12000);
+  db.doc("settings/shop").onSnapshot((snap) => {
+    state.settings = cleanSettings(snap.exists ? snap.data() : {}); state.loaded.settings = true; applySettings(); render();
+  }, fail);
+  db.collection("products").onSnapshot((snap) => {
+    state.products = new Map(); snap.forEach((d) => { const p = cleanProduct(d.data()); if (p.name && p.price > 0) state.products.set(d.id, p); });
+    state.loaded.products = true; state.problem = ""; clearTimeout(loadTimer); render(); if (cartOpen()) renderCartLines();
+  }, fail);
+}
+function fail(err) {
+  clearTimeout(loadTimer);
+  state.problem = err && err.code === "permission-denied"
+    ? "The shop isn't open yet. The database rules have not been set up."
+    : `The shop could not load. ${friendlyError(err)}`;
+  render();
+}
+
+function applySettings() {
+  const s = state.settings;
+  $("#shop-name").textContent = s.name; $("#tagline").textContent = s.tagline; $("#tagline").hidden = !s.tagline;
+  document.title = s.tagline ? `${s.name} · ${s.tagline}` : s.name;
+  $("#tab-custom").hidden = !s.customOn;
+  const banner = $("#banner"), text = s.closed ? s.closedMsg : s.announcement;
+  banner.hidden = !text; banner.classList.toggle("closed", s.closed); $(".wrap", banner).textContent = text;
+  $("#foot").textContent = `${s.name} · handmade with love`;
+}
+
+/* ---------- routing ---------- */
+window.addEventListener("hashchange", route);
+function route() {
+  const h = location.hash.slice(1);
+  closeSheet();
+  if (stopTrack) { stopTrack(); stopTrack = null; }
+  if (h.startsWith("track=")) { state.view = "track"; state.trackId = h.slice(6); }
+  else if (h === "custom") state.view = "custom";
+  else if (h === "orders") state.view = "orders";
+  else state.view = "shop";
+  if (state.view === "custom" && state.loaded.settings && !state.settings.customOn) { location.hash = "shop"; return; }
+  render(); window.scrollTo(0, 0);
+}
+const go = (name) => { if (location.hash.slice(1) === name) route(); else location.hash = name; };
+$$(".tab").forEach((b) => b.addEventListener("click", () => go(b.dataset.go)));
+
+function render() {
+  if (!configured) return;
+  $$(".tab").forEach((b) => { const on = b.dataset.go === state.view || (state.view === "track" && b.dataset.go === "orders"); on ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"); });
+  const n = state.mine.length; $("#orders-n").hidden = !n; $("#orders-n").textContent = n;
+  if (state.view === "shop") renderShop();
+  else if (state.view === "custom") renderCustom();
+  else if (state.view === "orders") renderOrders();
+  else renderTrack();
+  updateCartBar();
+}
+const blocked = () => (state.problem ? `<div class="empty"><h3>Oops</h3><p>${esc(state.problem)}</p><p style="margin-top:14px"><button class="btn primary" type="button" id="reload">Try again</button></p></div>` : "");
+main.addEventListener("click", (e) => { if (e.target.closest("#reload")) location.reload(); });
+
+/* ---------- shop ---------- */
+const sorted = () => [...state.products].map(([id, p]) => ({ id, ...p })).filter((p) => !p.hidden).sort((a, b) => b.createdAt - a.createdAt || a.name.localeCompare(b.name));
+function renderShop() {
+  if (state.problem && !state.products.size) { main.innerHTML = blocked(); return; }
+  if (!state.loaded.products) { main.innerHTML = '<div style="padding:56px 0"><div class="spin" role="status" aria-label="Loading"></div></div>'; return; }
+  const all = sorted();
+  if (!all.length) {
+    main.innerHTML = `<div class="empty"><div style="color:var(--accent-text);margin-bottom:8px">${svg("yarn", 44)}</div><h3>Our shelves are being filled</h3><p>New pieces are coming soon.${state.settings.customOn ? " You can already ask for a custom one." : ""}</p>${state.settings.customOn ? '<p style="margin-top:14px"><button class="btn primary" type="button" data-go="custom">Custom order</button></p>' : ""}</div>`;
+    return;
+  }
+  const cats = [...new Set(all.map((p) => p.category))].sort((a, b) => a.localeCompare(b));
+  if (state.cat !== "All" && !cats.includes(state.cat)) state.cat = "All";
+  main.innerHTML = `<div class="tools">
+      <div class="search"><label class="sr" for="q">Search</label><input type="text" id="q" placeholder="Search the shop" value="${esc(state.q)}" autocomplete="off" enterkeyhint="search"></div>
+      ${cats.length > 1 ? `<div class="chips" role="group" aria-label="Categories">${["All", ...cats].map((c) => `<button type="button" class="chip" data-cat="${esc(c)}" aria-pressed="${c === state.cat}">${esc(c)}</button>`).join("")}</div>` : ""}
+    </div><div id="grid" class="grid"></div><p id="none" class="empty" hidden>Nothing matches that. Try another word.</p>`;
+  renderGrid();
+}
+function renderGrid() {
+  const q = state.q.trim().toLowerCase();
+  const list = sorted().filter((p) => (state.cat === "All" || p.category === state.cat) && (!q || `${p.name} ${p.desc} ${p.category}`.toLowerCase().includes(q)));
+  $("#grid").innerHTML = list.map((p) => `<article class="card p-card${p.soldOut ? " out" : ""}" data-id="${esc(p.id)}">
+      <div class="p-photo">${p.photo ? `<img src="${p.photo}" alt="${esc(p.name)}" loading="lazy" decoding="async">` : `<div class="photo-ph">${svg("yarn", 40)}</div>`}${p.soldOut ? '<span class="pill bad">Sold out</span>' : ""}</div>
+      <div class="p-info"><h3>${esc(p.name)}</h3>${p.desc ? `<p class="desc">${esc(p.desc)}</p>` : ""}
+        <div class="p-buy"><span class="price">${peso(p.price)}</span><span class="act">${actHtml(p)}</span></div></div></article>`).join("");
+  $("#none").hidden = list.length > 0;
+}
+function actHtml(p) {
+  if (p.soldOut) return '<span class="small faint">Not available</span>';
+  const q = state.cart.get(p.id) || 0;
+  return q ? `<span class="stepper"><button type="button" data-dec="${esc(p.id)}" aria-label="One less ${esc(p.name)}">${svg("minus", 16)}</button><output>${q}</output><button type="button" data-inc="${esc(p.id)}" aria-label="One more ${esc(p.name)}">${svg("plus", 16)}</button></span>`
+    : `<button type="button" class="btn primary sm" data-inc="${esc(p.id)}">${svg("plus", 16)} Add</button>`;
+}
+main.addEventListener("input", (e) => { if (e.target.id === "q") { state.q = e.target.value; renderGrid(); } });
+main.addEventListener("click", (e) => {
+  const cat = e.target.closest("[data-cat]"); if (cat) { state.cat = cat.dataset.cat; renderShop(); const q = $("#q"); return; }
+  const inc = e.target.closest("[data-inc]"), dec = e.target.closest("[data-dec]"), to = e.target.closest("[data-go]");
+  if (inc) setQty(inc.dataset.inc, (state.cart.get(inc.dataset.inc) || 0) + 1);
+  else if (dec) setQty(dec.dataset.dec, (state.cart.get(dec.dataset.dec) || 0) - 1);
+  else if (to) go(to.dataset.go);
+});
+
+/* ---------- cart ---------- */
+function saveCart() { LS.set(CART, Object.fromEntries(state.cart)); }
+function setQty(id, qty) {
+  qty = Math.max(0, Math.min(20, qty));
+  if (!qty) state.cart.delete(id);
+  else {
+    if (!state.cart.has(id) && state.cart.size >= 30) { toast("That's a lot of different pieces. Please order these first.", 3500, true); return; }
+    state.cart.set(id, qty);
+  }
+  saveCart();
+  const card = $(`.p-card[data-id="${CSS.escape(id)}"] .act`);
+  const p = state.products.get(id);
+  if (card && p) card.innerHTML = actHtml({ id, ...p });
+  updateCartBar(); if (cartOpen()) renderCartLines();
+}
+function cartLines() {
+  const out = [];
+  for (const [id, qty] of state.cart) { const p = state.products.get(id); if (p && !p.hidden && !p.soldOut) out.push({ id, name: p.name, price: p.price, qty, photo: p.photo }); }
+  return out;
+}
+const feeNow = (method) => (method === "delivery" ? state.settings.deliveryFee : 0);
+function updateCartBar() {
+  const lines = cartLines(), n = lines.reduce((t, l) => t + l.qty, 0), sub = round2(lines.reduce((t, l) => t + l.price * l.qty, 0));
+  $("#cartbar").hidden = !n || !configured || (state.view !== "shop");
+  $("#cart-ico").innerHTML = svg("bag", 22);
+  $("#cart-label").textContent = `View cart · ${plural(n, "piece")}`; $("#cart-total").textContent = peso(sub);
+}
+$("#open-cart").addEventListener("click", openCart);
+
+/* ---------- sheet ---------- */
+const cartOpen = () => !$("#overlay").hidden && !!$("#cart-lines");
+function openSheet(html) { $("#sheet").innerHTML = html; $("#overlay").hidden = false; document.body.style.overflow = "hidden"; $("#sheet").scrollTop = 0; }
+function closeSheet() { $("#overlay").hidden = true; $("#sheet").innerHTML = ""; document.body.style.overflow = ""; }
+$("#overlay").addEventListener("click", (e) => { if (e.target === $("#overlay") || e.target.closest("[data-close]")) closeSheet(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#overlay").hidden) closeSheet(); });
+
+const radio = (name, value, label, on) => `<label><input type="radio" name="${name}" value="${value}"${on ? " checked" : ""}><span>${label}</span></label>`;
+function detailsFields(profile, askPay) {
+  const s = state.settings;
+  return `<div class="field"><label for="f-name">Your name</label><input type="text" id="f-name" name="name" maxlength="80" autocomplete="name" required value="${esc(profile.name || "")}"></div>
+    <div class="field"><label for="f-contact">Phone number or Messenger name</label><input type="text" id="f-contact" name="contact" maxlength="120" autocomplete="tel" required value="${esc(profile.contact || "")}"><span class="hint">So we can reach you about your order.</span></div>
+    <div class="field"><span class="lbl">How will you get it?</span><div class="seg" role="radiogroup" aria-label="Pickup or delivery">${radio("method", "pickup", "Pick up", profile.method !== "delivery")}${radio("method", "delivery", "Delivery", profile.method === "delivery")}</div>
+      <span class="hint" id="m-note"></span></div>
+    <div class="field" id="addr-box" hidden><label for="f-address">Delivery address</label><textarea id="f-address" name="address" maxlength="300" autocomplete="street-address" placeholder="House no., street, barangay, city">${esc(profile.address || "")}</textarea></div>
+    <div class="field"><label for="f-wanted">${askPay === "custom" ? "Needed by (optional)" : "When do you need it? (optional)"}</label><input type="date" id="f-wanted" name="wanted" min="${todayKey()}"></div>
+    <div class="field"><span class="lbl">${askPay === "custom" ? "How would you pay the down payment?" : "How will you pay?"}</span><div class="seg" role="radiogroup" aria-label="Payment">${radio("pay", "gcash", "GCash", profile.pay !== "cash")}${radio("pay", "cash", "Cash", profile.pay === "cash")}</div></div>
+    <div id="pay-box"></div>`;
+}
+function payBox(form, amount, askRef) {
+  const s = state.settings, pay = form.elements.pay.value;
+  if (pay === "gcash") {
+    if (!s.gcashNumber) return '<div class="note">GCash details will be sent to you after we confirm your order.</div>';
+    return `<div class="gbox"><span class="small muted">Send ${amount ? `<b>${peso(amount)}</b> ` : "payment "}to GCash</span><span class="num">${esc(s.gcashNumber)}</span>${s.gcashName ? `<span class="small">${esc(s.gcashName)}</span>` : ""}</div>
+      ${askRef ? '<div class="field" style="margin-top:12px"><label for="f-ref">GCash reference number (optional)</label><input type="text" id="f-ref" name="payRef" maxlength="40" inputmode="numeric" autocomplete="off" placeholder="You can also send it to us later"></div>' : ""}`;
+  }
+  return `<div class="note">${form.dataset.kind === "custom" ? "You can pay the down payment in cash when you drop by." : "Pay in cash when you pick up or receive your order."}</div>`;
+}
+function wireDetails(form, amountFn, askRef) {
+  const sync = () => {
+    const delivery = form.elements.method.value === "delivery", s = state.settings;
+    $("#addr-box", form).hidden = !delivery; form.elements.address.required = delivery;
+    const note = delivery ? s.deliveryNote : s.pickupNote; $("#m-note", form).textContent = note; $("#m-note", form).hidden = !note;
+    const keep = form.elements.payRef ? form.elements.payRef.value : "";
+    $("#pay-box", form).innerHTML = payBox(form, amountFn(), askRef);
+    if (form.elements.payRef) form.elements.payRef.value = keep;
+    if (typeof form.onsync === "function") form.onsync();
+  };
+  form.addEventListener("change", (e) => { if (e.target.name === "method" || e.target.name === "pay") sync(); });
+  form.addEventListener("input", () => {
+    const f = form.elements; LS.set(PROFILE, { name: f.name.value, contact: f.contact.value, address: f.address.value, method: f.method.value, pay: f.pay.value });
+  });
+  sync(); return sync;
+}
+
+function openCart() {
+  const profile = LS.get(PROFILE, {}), closed = state.settings.closed;
+  openSheet(`<div class="sheet-head"><h2 id="sheet-title">Your cart</h2><button type="button" class="icon-btn" data-close aria-label="Close">${svg("x", 20)}</button></div>
+    <div id="cart-lines" class="lines"></div>
+    <form id="cart-form" class="form" data-kind="ready" novalidate style="margin-top:18px">
+      ${detailsFields(profile, "ready")}
+      <div class="field"><label for="f-notes">Notes (optional)</label><textarea id="f-notes" name="notes" maxlength="600" placeholder="Colors, packaging, anything we should know"></textarea></div>
+      <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <div class="sum" id="cart-sum"></div>
+      ${closed ? `<div class="err">${esc(state.settings.closedMsg)}</div>` : ""}
+      <div class="err" id="cart-err" role="alert" hidden></div>
+      <button type="submit" class="btn primary block" id="cart-go"${closed ? " disabled" : ""}>Place order</button>
+      <p class="small faint" style="text-align:center">We only use your details to fill this order.</p>
+    </form>`);
+  const form = $("#cart-form");
+  form.onsync = renderCartLines;
+  wireDetails(form, () => totals(form).total, true);
+  form.addEventListener("submit", (e) => { e.preventDefault(); submitCart(form); });
+  renderCartLines();
+}
+function totals(form) {
+  const lines = cartLines(), subtotal = round2(lines.reduce((t, l) => t + l.price * l.qty, 0));
+  const fee = round2(feeNow(form && form.elements.method.value)), total = round2(subtotal + fee);
+  return { lines, subtotal, fee, total };
+}
+function renderCartLines() {
+  const form = $("#cart-form"); if (!form) return;
+  const t = totals(form);
+  if (!t.lines.length && state.loaded.products) { closeSheet(); toast("Your cart is empty.", 2200); return; }
+  $("#cart-lines").innerHTML = t.lines.map((l) => `<div class="line"><div class="thumb">${l.photo ? `<img src="${l.photo}" alt="">` : `<div class="photo-ph">${svg("yarn", 24)}</div>`}</div>
+      <div><b>${esc(l.name)}</b><div class="small muted">${peso(l.price)} each · ${peso(round2(l.price * l.qty))}</div></div>
+      <span class="stepper"><button type="button" data-dec="${esc(l.id)}" aria-label="One less ${esc(l.name)}">${svg("minus", 16)}</button><output>${l.qty}</output><button type="button" data-inc="${esc(l.id)}" aria-label="One more ${esc(l.name)}">${svg("plus", 16)}</button></span></div>`).join("");
+  const gone = state.cart.size - t.lines.length;
+  if (gone > 0 && state.loaded.products) { for (const id of [...state.cart.keys()]) { const p = state.products.get(id); if (!p || p.hidden || p.soldOut) state.cart.delete(id); } saveCart(); toast("Something in your cart is no longer available, so we took it out.", 4200); return renderCartLines(); }
+  $("#cart-sum").innerHTML = `<div><span>Pieces</span><span>${peso(t.subtotal)}</span></div>${form.elements.method.value === "delivery" ? `<div><span>Delivery</span><span>${t.fee ? peso(t.fee) : "To be confirmed"}</span></div>` : ""}<div class="total"><span>Total</span><span>${peso(t.total)}</span></div>`;
+  const note = $("#pay-box .gbox b"); if (note) note.textContent = peso(t.total);
+}
+$("#sheet").addEventListener("click", (e) => {
+  const inc = e.target.closest("[data-inc]"), dec = e.target.closest("[data-dec]");
+  if (inc && $("#cart-lines")) setQty(inc.dataset.inc, (state.cart.get(inc.dataset.inc) || 0) + 1);
+  else if (dec && $("#cart-lines")) setQty(dec.dataset.dec, (state.cart.get(dec.dataset.dec) || 0) - 1);
+});
+
+/* ---------- placing an order ---------- */
+const CODE_LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+function makeCode() {
+  const initials = (state.settings.name.match(/\p{L}+/gu) || []).slice(0, 3).map((w) => w[0]).join("").toUpperCase() || "OR";
+  const bytes = crypto.getRandomValues(new Uint8Array(5));
+  return `${initials}-${[...bytes].map((b) => CODE_LETTERS[b % CODE_LETTERS.length]).join("")}`;
+}
+const slow = (promise, ms) => Promise.race([promise, new Promise((resolve) => setTimeout(() => resolve("slow"), ms))]);
+
+async function sendOrder(order) {
+  const ref = db.collection("orders").doc();
+  const write = ref.set(order);
+  write.catch(() => {});
+  const result = await slow(write, 8000);
+  if (result === "slow") {
+    /* no answer yet. The order stays queued in this page and goes through once the connection is back */
+    remember(ref.id, order);
+    write.catch((err) => { forget(ref.id); toast(`Your order was not sent. ${friendlyError(err)}`, 6000); render(); });
+    return { id: ref.id, waiting: true };
+  }
+  remember(ref.id, order);
+  return { id: ref.id, waiting: false };
+}
+function remember(id, o) { state.mine = [{ id, code: o.code, at: Date.now(), kind: o.kind }, ...state.mine.filter((m) => m.id !== id)].slice(0, 30); LS.set(MINE, state.mine); }
+function forget(id) { state.mine = state.mine.filter((m) => m.id !== id); LS.set(MINE, state.mine); }
+
+function formError(box, message) { box.textContent = message; box.hidden = !message; if (message) box.scrollIntoView({ block: "center", behavior: "smooth" }); }
+function common(form) {
+  const f = form.elements, method = f.method.value === "delivery" ? "delivery" : "pickup", pay = f.pay.value === "cash" ? "cash" : "gcash";
+  return {
+    name: text(f.name.value, 80), contact: text(f.contact.value, 120), method, address: method === "delivery" ? text(f.address.value, 300) : "",
+    wanted: isDay(f.wanted.value) ? f.wanted.value : "", pay, payRef: pay === "gcash" && f.payRef ? text(f.payRef.value, 40) : ""
+  };
+}
+function checkCommon(c) {
+  if (!c.name) return "Please enter your name.";
+  if (c.contact.length < 3) return "Please enter a phone number or Messenger name so we can reach you.";
+  if (c.method === "delivery" && c.address.length < 5) return "Please enter the delivery address.";
+  return "";
+}
+async function submit(form, build, errBox, button, label) {
+  if (state.busy) return;
+  if (form.elements.website.value) { go("orders"); return; }   // a robot filled the hidden field
+  if (state.settings.closed) { formError(errBox, state.settings.closedMsg); return; }
+  const order = build(); if (typeof order === "string") { formError(errBox, order); return; }
+  formError(errBox, ""); state.busy = true; button.disabled = true; button.textContent = "Sending…";
+  try {
+    const sent = await sendOrder(order);
+    state.just = sent.id;
+    if (order.kind === "ready") { state.cart.clear(); saveCart(); }
+    state.photos = [];
+    closeSheet(); go(`track=${sent.id}`);
+  } catch (err) {
+    formError(errBox, `Your order was not sent. ${friendlyError(err)}`);
+    button.disabled = false; button.textContent = label;
+  } finally { state.busy = false; }
+}
+function submitCart(form) {
+  submit(form, () => {
+    const c = common(form), bad = checkCommon(c); if (bad) return bad;
+    const t = totals(form); if (!t.lines.length) return "Your cart is empty.";
+    return { code: makeCode(), kind: "ready", ...c, notes: text(form.elements.notes.value, 600),
+      items: t.lines.map((l) => ({ id: l.id, name: l.name, price: l.price, qty: l.qty })), custom: {}, photos: [],
+      subtotal: t.subtotal, fee: t.fee, total: t.total, status: "new", createdAt: firebase.firestore.FieldValue.serverTimestamp() };
+  }, $("#cart-err"), $("#cart-go"), "Place order");
+}
+
+/* ---------- custom order ---------- */
+function renderCustom() {
+  if (state.problem && !state.loaded.settings) { main.innerHTML = blocked(); return; }
+  const s = state.settings, profile = LS.get(PROFILE, {});
+  main.innerHTML = `<div class="card panel" style="--w:640px"><h2>Ask for a custom piece</h2>
+    <p class="muted">${esc(s.customNote || "Tell us what you have in mind. We'll reply with a price and how long it will take. You pay only after you agree.")}</p>
+    <form id="custom-form" class="form" data-kind="custom" novalidate>
+      <div class="field"><label for="c-design">What should we make?</label><textarea id="c-design" name="design" maxlength="300" required placeholder="Example: a small frog keychain wearing a yellow raincoat"></textarea></div>
+      <div class="two"><div class="field"><label for="c-colors">Colors</label><input type="text" id="c-colors" name="colors" maxlength="120" placeholder="Pastel pink and white"></div>
+        <div class="field"><label for="c-size">Size</label><input type="text" id="c-size" name="size" maxlength="120" placeholder="About 3 inches"></div></div>
+      <div class="two keep"><div class="field"><label for="c-qty">How many?</label><input type="number" id="c-qty" name="qty" min="1" max="99" value="1" inputmode="numeric"></div>
+        <div class="field"><label for="c-budget">Budget (optional)</label><input type="number" id="c-budget" name="budget" min="0" step="1" inputmode="numeric" placeholder="₱"></div></div>
+      <div class="field"><span class="lbl">Pictures for reference (up to 3)</span><div class="pics" id="pics"></div><span class="hint">A photo of something similar helps a lot.</span></div>
+      ${detailsFields(profile, "custom")}
+      <div class="field"><label for="c-notes">Anything else? (optional)</label><textarea id="c-notes" name="notes" maxlength="600"></textarea></div>
+      <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      ${s.closed ? `<div class="err">${esc(s.closedMsg)}</div>` : ""}
+      <div class="err" id="custom-err" role="alert" hidden></div>
+      <button type="submit" class="btn primary block" id="custom-go"${s.closed ? " disabled" : ""}>Send my request</button>
+      <p class="small faint" style="text-align:center">Sending a request is free. There's no payment until you accept the price.</p>
+    </form></div><input type="file" id="pic-file" accept="image/*" hidden>`;
+  const form = $("#custom-form");
+  wireDetails(form, () => 0, false);
+  renderPics();
+  form.addEventListener("submit", (e) => { e.preventDefault(); submitCustom(form); });
+}
+function renderPics() {
+  const box = $("#pics"); if (!box) return;
+  box.innerHTML = state.photos.map((src, i) => `<div class="pic"><img src="${src}" alt="Reference picture ${i + 1}"><button type="button" data-rm="${i}" aria-label="Remove picture ${i + 1}">${svg("x", 14)}</button></div>`).join("")
+    + (state.photos.length < 3 ? `<button type="button" class="addpic" id="add-pic">${svg("photo", 24)}Add</button>` : "");
+}
+main.addEventListener("click", (e) => {
+  if (e.target.closest("#add-pic")) $("#pic-file").click();
+  const rm = e.target.closest("[data-rm]"); if (rm) { state.photos.splice(Number(rm.dataset.rm), 1); renderPics(); }
+});
+main.addEventListener("change", async (e) => {
+  if (e.target.id !== "pic-file") return;
+  const file = e.target.files[0]; e.target.value = ""; if (!file) return;
+  try {
+    const url = await resizeFile(file, 720, 0.68);
+    if (state.photos.reduce((n, s) => n + s.length, url.length) > 750000) { toast("Those pictures are too big together. Remove one first.", 4000); return; }
+    state.photos.push(url); renderPics();
+  } catch (err) { toast(friendlyError(err), 4000); }
+});
+function submitCustom(form) {
+  submit(form, () => {
+    const f = form.elements, c = common(form), bad = checkCommon(c); if (bad) return bad;
+    const design = text(f.design.value, 300); if (design.length < 3) return "Please tell us what you would like us to make.";
+    return { code: makeCode(), kind: "custom", ...c, notes: text(f.notes.value, 600), items: [],
+      custom: { design, colors: text(f.colors.value, 120), size: text(f.size.value, 120), qty: whole(f.qty.value, 99) || 1, budget: num(f.budget.value) },
+      photos: state.photos.slice(0, 3), subtotal: 0, fee: 0, total: 0, status: "new", createdAt: firebase.firestore.FieldValue.serverTimestamp() };
+  }, $("#custom-err"), $("#custom-go"), "Send my request");
+}
+
+/* ---------- my orders and tracking ---------- */
+function renderOrders() {
+  if (!state.mine.length) {
+    main.innerHTML = `<div class="empty"><div style="color:var(--accent-text);margin-bottom:8px">${svg("bag", 44)}</div><h3>No orders on this phone yet</h3><p>When you order here, it shows up on this page so you can follow it. Have a tracking link from us? Just open it.</p><p style="margin-top:14px"><button class="btn primary" type="button" data-go="shop">Start shopping</button></p></div>`;
+    return;
+  }
+  main.innerHTML = `<div class="olist">${state.mine.map((m) => `<button type="button" class="orow" data-track="${esc(m.id)}"><div class="top2"><b>${esc(m.code || "Order")}</b><span class="pill" data-st="${esc(m.id)}">…</span></div><span class="small muted">${m.kind === "custom" ? "Custom order" : "Shop order"} · ${esc(fmtWhen(m.at))}</span></button>`).join("")}</div>
+    <p class="small faint" style="margin-top:14px">Orders are remembered on this phone only.</p>`;
+  for (const m of state.mine.slice(0, 12)) {
+    db && db.doc(`orders/${m.id}`).get().then((snap) => {
+      const el = main.querySelector(`[data-st="${CSS.escape(m.id)}"]`); if (!el) return;
+      if (!snap.exists) { el.textContent = "Not found"; el.className = "pill plain"; return; }
+      const o = cleanOrder(snap.data()); el.textContent = STAGE[o.status].label; el.className = `pill ${STAGE[o.status].tone}`;
+    }).catch(() => { const el = main.querySelector(`[data-st="${CSS.escape(m.id)}"]`); if (el) el.textContent = ""; });
+  }
+}
+main.addEventListener("click", (e) => { const t = e.target.closest("[data-track]"); if (t) go(`track=${t.dataset.track}`); });
+
+const STAGE = {
+  new: { label: "Received", tone: "", say: "We got your order. We'll confirm it soon." },
+  quoted: { label: "Quote ready", tone: "warn", say: "Your quote is ready. See the price below." },
+  confirmed: { label: "Confirmed", tone: "good", say: "Your order is confirmed. We're getting it ready." },
+  making: { label: "Being made", tone: "good", say: "We're crocheting your piece right now." },
+  ready: { label: "Ready", tone: "good", say: "Your order is ready." },
+  done: { label: "Completed", tone: "good", say: "All done. Thank you for supporting a small shop!" },
+  cancelled: { label: "Cancelled", tone: "bad", say: "This order was cancelled." }
+};
+const FLOW = { ready: ["new", "confirmed", "ready", "done"], custom: ["new", "quoted", "confirmed", "making", "ready", "done"] };
+function trackUrl(id) { return `${location.origin}${location.pathname}#track=${id}`; }
+
+function renderTrack() {
+  const id = state.trackId;
+  if (!/^[A-Za-z0-9_-]{6,64}$/.test(id || "")) { main.innerHTML = '<div class="empty"><h3>That link doesn\'t look right</h3><p>Check the tracking link we sent you.</p></div>'; return; }
+  if (state.problem && !db) { main.innerHTML = blocked(); return; }
+  main.innerHTML = '<div style="padding:56px 0"><div class="spin" role="status" aria-label="Loading your order"></div></div>';
+  if (!db) return;
+  let timer = setTimeout(() => { main.innerHTML = `<div class="empty"><h3>Still looking…</h3><p>This is taking a while. Check your internet.</p><p style="margin-top:14px"><button class="btn primary" type="button" id="reload">Try again</button></p></div>`; }, 12000);
+  stopTrack = db.doc(`orders/${id}`).onSnapshot({ includeMetadataChanges: true }, (snap) => {
+    clearTimeout(timer);
+    if (!snap.exists) {
+      if (snap.metadata.fromCache && !snap.metadata.hasPendingWrites) return;
+      main.innerHTML = '<div class="empty"><h3>We can\'t find that order</h3><p>It may have been removed, or the link is incomplete.</p><p style="margin-top:14px"><button class="btn primary" type="button" data-go="shop">Back to the shop</button></p></div>'; return;
+    }
+    const o = cleanOrder(snap.data({ serverTimestamps: "estimate" }));
+    drawTrack(id, o, snap.metadata.hasPendingWrites);
+    if (!state.mine.some((m) => m.id === id)) { remember(id, o); const n = $("#orders-n"); n.hidden = false; n.textContent = state.mine.length; }
+  }, (err) => { clearTimeout(timer); main.innerHTML = `<div class="empty"><h3>Can't open this order</h3><p>${esc(friendlyError(err))}</p></div>`; });
+}
+
+function payNote(o) {
+  const s = state.settings, due = amountOf(o), left = round2(due - o.paid);
+  if (o.status === "done" || o.status === "cancelled") return "";
+  if (o.kind === "custom" && o.status === "new") return '<div class="note">We\'ll send you a price soon. You don\'t need to pay anything yet.</div>';
+  if (o.kind === "custom" && o.status === "quoted") {
+    const amount = o.down || due;
+    return o.pay === "gcash" && s.gcashNumber
+      ? `<div class="gbox"><span class="small muted">To start your piece, send the down payment <b>${peso(amount)}</b> to GCash</span><span class="num">${esc(s.gcashNumber)}</span>${s.gcashName ? `<span class="small">${esc(s.gcashName)}</span>` : ""}<span class="small muted">Then message us the reference number.</span></div>`
+      : `<div class="note">To start your piece, pay the down payment of <b>${peso(amount)}</b> in cash or message us how you'd like to pay.</div>`;
+  }
+  if (left <= 0 && due > 0) return '<div class="note" style="background:var(--good-bg);color:var(--good)">Paid in full. Thank you!</div>';
+  if (o.pay === "gcash" && s.gcashNumber && due > 0 && (o.status === "new" || o.status === "confirmed" || o.status === "making"))
+    return `<div class="gbox"><span class="small muted">${o.payRef ? `You sent reference <b>${esc(o.payRef)}</b>. If not yet paid, send <b>${peso(left)}</b> to GCash` : `Send <b>${peso(left)}</b> to GCash`}</span><span class="num">${esc(s.gcashNumber)}</span>${s.gcashName ? `<span class="small">${esc(s.gcashName)}</span>` : ""}<span class="small muted">Then message us the reference number.</span></div>`;
+  if (o.pay === "cash" && due > 0) return `<div class="note">Pay <b>${peso(left)}</b> in cash when you ${o.method === "delivery" ? "receive" : "pick up"} your order.</div>`;
+  return "";
+}
+function orderMessage(o, id) {
+  const lines = [`Hi ${state.settings.name}! About my order ${o.code}.`, ""];
+  lines.push(o.kind === "custom" ? `Custom order: ${o.custom.design}` : `Items: ${itemsText(o)}`);
+  if (amountOf(o)) lines.push(`Total: ${peso(amountOf(o))}`);
+  lines.push(`Name: ${o.name}`, `${o.method === "delivery" ? "Delivery" : "Pickup"} · ${o.pay === "gcash" ? "GCash" : "Cash"}`, `Track: ${trackUrl(id)}`);
+  return lines.join("\n");
+}
+function drawTrack(id, o, pending) {
+  const st = STAGE[o.status], flow = FLOW[o.kind], s = state.settings, link = messengerUrl(s.messenger);
+  const at = o.status === "cancelled" ? -1 : Math.max(0, flow.indexOf(flow.includes(o.status) ? o.status : "confirmed"));
+  const label = (k) => (k === "ready" ? (o.method === "delivery" ? "On the way" : "Ready") : STAGE[k].label);
+  const fresh = state.just === id && o.status === "new";   // the thank-you block is only for a brand new order
+  const quote = o.kind === "custom" && o.quote ? `<div class="gbox"><span class="small muted">Your price</span><span class="num">${peso(o.quote)}</span>${o.down ? `<span class="small">Down payment: <b>${peso(o.down)}</b>${o.readyBy ? ` · ready by ${esc(fmtDay(o.readyBy))}` : ""}</span>` : o.readyBy ? `<span class="small">Ready by ${esc(fmtDay(o.readyBy))}</span>` : ""}</div>` : "";
+  main.innerHTML = `<button type="button" class="back" data-go="orders">‹ My orders</button>
+    <div class="card panel" style="--w:640px">
+      ${fresh ? `<div class="hello"><div class="tick">${svg("check", 28)}</div><h2>Thank you, ${esc(o.name.split(" ")[0])}!</h2><p class="muted">${pending ? "Sending your order… keep this page open." : "Your order is in. Here's where it stands."}</p><span class="code">${esc(o.code)}</span></div>`
+        : `<div style="display:flex;justify-content:space-between;gap:12px;align-items:center"><div><p class="small muted">${o.kind === "custom" ? "Custom order" : "Order"}</p><h2>${esc(o.code)}</h2></div><span class="pill ${st.tone}">${esc(pending ? "Sending…" : st.label)}</span></div>`}
+      ${fresh ? "" : `<p>${esc(pending ? "Sending your order. Keep this page open." : st.say)}</p>`}
+      ${o.status === "cancelled" ? "" : `<ol class="steps" aria-label="Progress">${flow.map((k, i) => `<li class="${i < at ? "done" : i === at ? "done now" : ""}">${esc(label(k))}</li>`).join("")}</ol>`}
+      ${o.reply ? `<div class="note"><b>From ${esc(s.name)}:</b> ${esc(o.reply)}</div>` : ""}
+      ${quote}${payNote(o)}
+      ${o.kind === "ready" ? `<div><h3 style="font-size:16px;margin-bottom:6px">Items</h3>${o.items.map((i) => `<div class="itemrow"><span>${i.qty}× ${esc(i.name)}</span><span>${peso(round2(i.price * i.qty))}</span></div>`).join("")}
+          ${o.fee ? `<div class="itemrow"><span>Delivery</span><span>${peso(o.fee)}</span></div>` : ""}<div class="itemrow"><b>Total</b><b>${peso(o.total)}</b></div></div>`
+        : `<dl class="kv"><dt>You asked for</dt><dd>${esc(o.custom.design)}</dd>${o.custom.colors ? `<dt>Colors</dt><dd>${esc(o.custom.colors)}</dd>` : ""}${o.custom.size ? `<dt>Size</dt><dd>${esc(o.custom.size)}</dd>` : ""}<dt>How many</dt><dd>${o.custom.qty}</dd>${o.custom.budget ? `<dt>Your budget</dt><dd>${peso(o.custom.budget)}</dd>` : ""}</dl>
+          ${o.photos.length ? `<div class="photos">${o.photos.map((p, i) => `<img src="${p}" alt="Your reference picture ${i + 1}">`).join("")}</div>` : ""}`}
+      <dl class="kv"><dt>Name</dt><dd>${esc(o.name)}</dd><dt>Contact</dt><dd>${esc(o.contact)}</dd><dt>${o.method === "delivery" ? "Delivery to" : "Pickup"}</dt><dd>${o.method === "delivery" ? esc(o.address) : esc(s.pickupNote || "We'll tell you where and when.")}</dd>${o.wanted ? `<dt>Needed by</dt><dd>${esc(fmtDay(o.wanted))}</dd>` : ""}${o.notes ? `<dt>Notes</dt><dd>${esc(o.notes)}</dd>` : ""}<dt>Placed</dt><dd>${esc(fmtWhen(o.createdAt))}</dd></dl>
+      <div class="form">
+        ${link ? `<button type="button" class="btn primary block" id="msg-us">${svg("chat", 20)} Message us on Messenger</button>` : ""}
+        <button type="button" class="btn ghost block" id="copy-link">${svg("copy", 18)} Copy my tracking link</button>
+        <p class="small faint" style="text-align:center">Keep this link. It's how you check on your order from any phone.</p>
+      </div></div>`;
+  $("#copy-link").onclick = async () => toast((await copyText(trackUrl(id))) ? "Tracking link copied." : "Couldn't copy. Copy the address from your browser instead.");
+  const msg = $("#msg-us");
+  if (msg) msg.onclick = async () => {
+    const ok = await copyText(orderMessage(o, id));
+    toast(ok ? "Your order details are copied. Paste them in the chat." : "Opening Messenger…", 3500);
+    window.open(link, "_blank", "noopener");
+  };
+}
+start();
+})();
+</script>
+</body>
+</html>
