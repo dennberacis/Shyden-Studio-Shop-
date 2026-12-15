@@ -324,7 +324,7 @@ const DEFAULTS = {
   gcashNumber: "", gcashName: "", messenger: "", deliveryFee: 0, deliveryNote: "", pickupNote: "",
   customOn: true, customNote: "",
   collectionOrder: "Keychains, Plushies, Hairclips",   /* the Collection page lists these first, in this order */
-  designOrder: "Mushroom"                              /* "By design" rows that come first, in this order */
+  designOrder: "Mushroom"                              /* "Custom design" rows that come first, in this order */
 };
 function cleanSettings(raw) {
   const r = raw && typeof raw === "object" ? raw : {};
@@ -820,7 +820,7 @@ function renderSettings(main) {
         <div class="field"><label for="s-dnote">Delivery note</label><input type="text" id="s-dnote" maxlength="200" value="${esc(s.deliveryNote)}" placeholder="Metro Manila only"></div></div>
       <h2 style="margin-top:6px">Collection page</h2>
       <div class="field"><label for="s-corder">Collections order</label><input type="text" id="s-corder" maxlength="200" value="${esc(s.collectionOrder)}" placeholder="Keychains, Plushies, Hairclips"><span class="hint">Type them in the order you want, with commas. The rest follow A to Z. Your collections now: ${cats.length ? cats.map(esc).join(", ") : "none yet"}.</span></div>
-      <div class="field"><label for="s-dorder">Designs to show first</label><input type="text" id="s-dorder" maxlength="200" value="${esc(s.designOrder)}" placeholder="Mushroom"><span class="hint">On the "By design" view, these rows come first. The rest go cheapest first.</span></div>
+      <div class="field"><label for="s-dorder">Designs to show first</label><input type="text" id="s-dorder" maxlength="200" value="${esc(s.designOrder)}" placeholder="Mushroom"><span class="hint">On the "Custom design" view, these rows come first. The rest go A to Z.</span></div>
       <h2 style="margin-top:6px">Custom orders</h2>
       <label class="check"><input type="checkbox" id="s-custom"${s.customOn ? " checked" : ""}> Accept custom order requests</label>
       <div class="field"><label for="s-cnote">Note above the custom form</label><textarea id="s-cnote" maxlength="300" rows="3" placeholder="Most custom pieces take 5 to 7 days.">${esc(s.customNote)}</textarea></div>
