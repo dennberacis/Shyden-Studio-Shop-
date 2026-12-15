@@ -322,7 +322,9 @@ const DEFAULTS = {
   name: "Shyden Studio", tagline: "Handmade crochet keychains, hairclips and more", announcement: "",
   closed: false, closedMsg: "We're taking a short break. You can still look around.",
   gcashNumber: "", gcashName: "", messenger: "", deliveryFee: 0, deliveryNote: "", pickupNote: "",
-  customOn: true, customNote: ""
+  customOn: true, customNote: "",
+  collectionOrder: "Keychains, Plushies, Hairclips",   /* the Collection page lists these first, in this order */
+  designOrder: "Mushroom"                              /* "By design" rows that come first, in this order */
 };
 function cleanSettings(raw) {
   const r = raw && typeof raw === "object" ? raw : {};
@@ -335,7 +337,9 @@ function cleanSettings(raw) {
     gcashNumber: text(r.gcashNumber, 30), gcashName: text(r.gcashName, 60),
     messenger: text(r.messenger, 200),
     deliveryFee: num(r.deliveryFee), deliveryNote: text(r.deliveryNote, 200), pickupNote: text(r.pickupNote, 200),
-    customOn: r.customOn !== false, customNote: text(r.customNote, 300)
+    customOn: r.customOn !== false, customNote: text(r.customNote, 300),
+    collectionOrder: r.collectionOrder === undefined ? DEFAULTS.collectionOrder : text(r.collectionOrder, 200),
+    designOrder: r.designOrder === undefined ? DEFAULTS.designOrder : text(r.designOrder, 200)
   };
 }
 function cleanProduct(raw) {
@@ -797,7 +801,7 @@ async function addPicked() {
 
 /* ---------- shop settings ---------- */
 function renderSettings(main) {
-  const s = state.settings;
+  const s = state.settings, cats = [...new Set([...state.products.values()].map((x) => x.category))].sort();
   main.innerHTML = `<div class="card sect"><h2>Your shop link</h2><p class="muted small">Send this to customers or put it on your Facebook page.</p><div class="linkbox">${esc(shopLink())}</div>
       <button type="button" class="btn soft" data-act="copy-shop">${svg("copy", 18)} Copy shop link</button></div>
     <form class="card sect form" id="set-form" novalidate>
@@ -814,6 +818,9 @@ function renderSettings(main) {
       <div class="field"><label for="s-pick">Pickup note</label><input type="text" id="s-pick" maxlength="200" value="${esc(s.pickupNote)}" placeholder="Where and when customers can pick up"></div>
       <div class="two"><div class="field"><label for="s-fee">Delivery fee (₱)</label><input type="number" id="s-fee" min="0" step="1" inputmode="decimal" value="${s.deliveryFee || ""}" placeholder="0"></div>
         <div class="field"><label for="s-dnote">Delivery note</label><input type="text" id="s-dnote" maxlength="200" value="${esc(s.deliveryNote)}" placeholder="Metro Manila only"></div></div>
+      <h2 style="margin-top:6px">Collection page</h2>
+      <div class="field"><label for="s-corder">Collections order</label><input type="text" id="s-corder" maxlength="200" value="${esc(s.collectionOrder)}" placeholder="Keychains, Plushies, Hairclips"><span class="hint">Type them in the order you want, with commas. The rest follow A to Z. Your collections now: ${cats.length ? cats.map(esc).join(", ") : "none yet"}.</span></div>
+      <div class="field"><label for="s-dorder">Designs to show first</label><input type="text" id="s-dorder" maxlength="200" value="${esc(s.designOrder)}" placeholder="Mushroom"><span class="hint">On the "By design" view, these rows come first. The rest go cheapest first.</span></div>
       <h2 style="margin-top:6px">Custom orders</h2>
       <label class="check"><input type="checkbox" id="s-custom"${s.customOn ? " checked" : ""}> Accept custom order requests</label>
       <div class="field"><label for="s-cnote">Note above the custom form</label><textarea id="s-cnote" maxlength="300" rows="3" placeholder="Most custom pieces take 5 to 7 days.">${esc(s.customNote)}</textarea></div>
@@ -834,7 +841,8 @@ async function saveSettings(e) {
     name: text($("#s-name").value, 40) || DEFAULTS.name, tagline: text($("#s-tag").value, 90), announcement: text($("#s-ann").value, 200),
     closedMsg: text($("#s-msg").value, 200) || DEFAULTS.closedMsg, gcashNumber: text($("#s-gn").value, 30), gcashName: text($("#s-gname").value, 60), messenger,
     pickupNote: text($("#s-pick").value, 200), deliveryFee: num($("#s-fee").value), deliveryNote: text($("#s-dnote").value, 200),
-    customOn: $("#s-custom").checked, customNote: text($("#s-cnote").value, 300)
+    customOn: $("#s-custom").checked, customNote: text($("#s-cnote").value, 300),
+    collectionOrder: text($("#s-corder").value, 200), designOrder: text($("#s-dorder").value, 200)
   };
   err.hidden = true; btn.disabled = true; btn.textContent = "Saving…";
   try { await db.doc("settings/shop").set(data, { merge: true }); toast("Settings saved", 2200); }
