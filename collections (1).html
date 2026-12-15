@@ -1,0 +1,621 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shyden Studio · Collection</title>
+<meta name="description" content="Every handmade crochet design, with prices.">
+<meta name="theme-color" content="#7a22c9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000'/%3E%3Ccircle cx='31' cy='30' r='19' fill='%238b2fe0'/%3E%3Cpath d='M15 22c10-5 24-4 33 3M13 33c11-5 26-4 36 3M20 46c8-7 18-10 27-8' stroke='%23e6d0ff' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+/* Shared look for the shop page and the admin panel. Light by default, dark when the phone is dark. */
+:root {
+  --bg: #faf6fd; --surface: #ffffff; --line: #e4d9ef; --ink: #1e1428; --muted: #5f5470; --faint: #85799a;
+  --accent: #7a22c9; --on-accent: #ffffff; --accent-text: #6a19b3; --soft: #f1e8fa;
+  --good: #11724b; --good-bg: #dcf4e8; --warn: #8a5a00; --warn-bg: #fff0cc; --bad: #b4233f; --bad-bg: #fde3e9;
+  --scrim: rgba(20, 10, 30, .55); --shadow: 0 1px 2px rgba(40, 10, 70, .06), 0 6px 20px rgba(40, 10, 70, .06);
+  --font: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --display: "Fraunces", Georgia, "Times New Roman", serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0b090e; --surface: #16121b; --line: #2c2834; --ink: #f5f3f8; --muted: #b0a8bd; --faint: #8b8397;
+    --accent: #8b2fe0; --on-accent: #ffffff; --accent-text: #c99bff; --soft: #261839;
+    --good: #3ddc9a; --good-bg: #0b2a1e; --warn: #fbbf5c; --warn-bg: #33230a; --bad: #ff8099; --bad-bg: #36101a;
+    --scrim: rgba(0, 0, 0, .7); --shadow: none;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 var(--font); }
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { line-height: 1.2; text-wrap: balance; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+img { max-width: 100%; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--accent-text); outline-offset: 2px; }
+.wrap { max-width: var(--w, 980px); margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.muted { color: var(--muted); }
+.faint { color: var(--faint); }
+.small { font-size: 13px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* buttons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 18px; border: 1.5px solid transparent; border-radius: 12px; font-weight: 700; text-decoration: none; line-height: 1.1; text-align: center; }
+.btn.primary { background: var(--accent); color: var(--on-accent); }
+.btn.soft { background: var(--soft); color: var(--accent-text); }
+.btn.ghost { background: transparent; border-color: var(--line); color: var(--ink); }
+.btn.danger { background: var(--bad-bg); color: var(--bad); }
+.btn.good { background: var(--good-bg); color: var(--good); }
+.btn.sm { min-height: 38px; padding: 0 14px; font-size: 14px; border-radius: 10px; }
+.btn.block { display: flex; width: 100%; }
+.btn[disabled] { opacity: .5; cursor: not-allowed; }
+.btn svg, .icon-btn svg { flex: none; }
+.icon-btn { display: inline-grid; place-items: center; width: 40px; height: 40px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); }
+
+/* forms */
+.field { display: grid; gap: 6px; min-width: 0; }
+.field > label, .lbl { font-size: 13px; font-weight: 700; color: var(--muted); }
+.field .hint { font-size: 12.5px; color: var(--faint); }
+input[type=text], input[type=email], input[type=password], input[type=tel], input[type=number], input[type=date], input[type=url], select, textarea {
+  width: 100%; min-height: 46px; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); font-size: 16px;
+}
+textarea { min-height: 88px; resize: vertical; }
+input::placeholder, textarea::placeholder { color: var(--faint); }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--soft); }
+.form { display: grid; gap: 14px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 420px) { .two.keep { grid-template-columns: 1fr 1fr; } .two:not(.keep) { grid-template-columns: 1fr; } }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+.seg label { position: relative; display: block; }
+.seg input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.seg span { display: grid; place-items: center; min-height: 46px; padding: 6px 10px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); font-weight: 700; font-size: 14px; text-align: center; line-height: 1.2; }
+.seg input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.seg input:focus-visible + span { outline: 3px solid var(--accent-text); outline-offset: 2px; }
+.check { display: flex; gap: 10px; align-items: center; min-height: 44px; font-weight: 600; }
+.check input { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }
+.err { padding: 10px 12px; border-radius: 10px; background: var(--bad-bg); color: var(--bad); font-weight: 600; font-size: 14px; }
+.note { padding: 10px 12px; border-radius: 10px; background: var(--soft); color: var(--ink); font-size: 14px; }
+.note.warn { background: var(--warn-bg); color: var(--warn); }
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+
+/* cards, pills, chips */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 800; background: var(--soft); color: var(--accent-text); white-space: nowrap; }
+.pill.warn { background: var(--warn-bg); color: var(--warn); }
+.pill.good { background: var(--good-bg); color: var(--good); }
+.pill.bad { background: var(--bad-bg); color: var(--bad); }
+.pill.plain { background: transparent; border: 1px solid var(--line); color: var(--muted); }
+.chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 6px; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip { flex: none; min-height: 38px; padding: 0 16px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--surface); font-weight: 700; font-size: 14px; }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.chip .n { margin-left: 6px; opacity: .8; font-weight: 800; }
+
+/* sheet */
+.overlay { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center; background: var(--scrim); }
+.sheet { width: 100%; max-width: 580px; max-height: 94vh; max-height: 94dvh; overflow-y: auto; background: var(--bg); border-radius: 22px 22px 0 0; padding: 18px max(16px, env(safe-area-inset-left, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)); overscroll-behavior: contain; }
+@media (min-width: 700px) { .overlay { align-items: center; } .sheet { border-radius: 22px; padding-bottom: 24px; } }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.sheet-head h2 { font-family: var(--display); font-size: 24px; }
+
+.toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 80; max-width: min(92vw, 460px); padding: 12px 18px; border-radius: 14px; background: var(--ink); color: var(--bg); font-weight: 600; font-size: 14px; box-shadow: 0 8px 28px rgba(0, 0, 0, .3); }
+.toast.lift { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+
+.photo-ph { display: grid; place-items: center; width: 100%; height: 100%; background: var(--soft); color: var(--accent-text); }
+.spin { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--accent); animation: spin .8s linear infinite; margin: 0 auto; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation-duration: 2.4s; } }
+.empty { text-align: center; padding: 40px 16px; color: var(--muted); }
+.empty h3 { color: var(--ink); font-family: var(--display); font-size: 21px; margin-bottom: 6px; }
+
+
+/* ----- collection page: a lookbook. Look only, no buying. ----- */
+body { padding-bottom: env(safe-area-inset-bottom, 0px); }
+:root { --w: 1080px; }
+.eyebrow { display: flex; align-items: center; gap: 9px; font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-text); }
+
+.herobg { position: relative; overflow: hidden; background: radial-gradient(90% 130% at 100% 0%, var(--soft), transparent 70%); }
+.herobg::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill='none' stroke='%239b4de0' stroke-opacity='.34' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3l6 10 6-10M-6 15l6 10 6-10M18 15l6 10 6-10'/%3E%3C/svg%3E"); -webkit-mask-image: linear-gradient(to bottom left, #000 0%, transparent 56%); mask-image: linear-gradient(to bottom left, #000 0%, transparent 56%); }
+.hero { position: relative; padding-top: calc(30px + env(safe-area-inset-top, 0px)); padding-bottom: 22px; }
+.hero .dot { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--surface); border: 1px solid var(--line); }
+.hero h1 { font-family: var(--display); font-size: clamp(40px, 12.5vw, 70px); font-weight: 700; letter-spacing: -.02em; line-height: 1.02; margin-top: 14px; overflow-wrap: break-word; }
+.hero .tagline { margin-top: 10px; max-width: 30ch; font-size: 16px; color: var(--muted); text-wrap: balance; }
+.hero .meta { margin-top: 16px; }
+
+.cbar { position: sticky; top: 0; z-index: 20; background: var(--bg); background: color-mix(in srgb, var(--bg) 90%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); padding-top: env(safe-area-inset-top, 0px); }
+.cbar .chips { padding: 10px 0; }
+
+main { padding-top: 6px; padding-bottom: 30px; }
+.search { position: relative; margin: 16px 0 0; }
+.search input { padding-left: 44px; }
+.search .si { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); display: grid; color: var(--faint); pointer-events: none; }
+
+.viewseg { margin-top: 14px; }
+.sec { margin-top: 30px; scroll-margin-top: 70px; }
+.sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-bottom: 10px; margin-bottom: 18px; border-bottom: 2px dashed var(--line); }
+.sec-head h2 { font-family: var(--display); font-size: 27px; font-weight: 700; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.sec-head .count { flex: none; font-size: 13px; font-weight: 700; color: var(--faint); }
+
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 14px; align-items: start; }
+@media (min-width: 640px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 30px 20px; } }
+@media (min-width: 920px) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* "Custom design": each design is one row you swipe on a phone (a normal grid on a wide screen) */
+@media (max-width: 639px) {
+  .grid.swipe { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x proximity; overscroll-behavior-x: contain; scrollbar-width: none; --bleed: max(16px, env(safe-area-inset-right, 0px)); margin-right: calc(-1 * var(--bleed)); padding: 0 var(--bleed) 4px 0; }
+  .grid.swipe::-webkit-scrollbar { display: none; }
+  .grid.swipe .design { flex: none; width: 44%; scroll-snap-align: start; }
+}
+.design { display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; text-align: left; -webkit-tap-highlight-color: transparent; }
+.d-photo { position: relative; display: block; aspect-ratio: 4 / 5; border-radius: 18px; overflow: hidden; background: var(--soft); transition: transform .2s ease; }
+.d-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.d-photo::after { content: ""; position: absolute; inset: 7px; z-index: 1; border: 1.5px dashed rgba(255, 255, 255, .85); border-radius: 12px; pointer-events: none; }
+.design:active .d-photo { transform: scale(.98); }
+@media (hover: hover) { .design:hover .d-photo { transform: translateY(-3px); } }
+.design:focus-visible { outline: none; }
+.design:focus-visible .d-photo { outline: 3px solid var(--accent-text); outline-offset: 3px; }
+.design.out .d-photo img { opacity: .5; filter: grayscale(.5); }
+.d-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 11px; font-family: var(--display); font-size: 17px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.d-out { position: absolute; left: 10px; top: 10px; z-index: 2; }
+
+/* the price hangs on the photo like a little tag with a punched hole */
+.tag { position: absolute; left: 9px; bottom: 9px; z-index: 2; display: inline-flex; align-items: center; height: 30px; padding: 0 13px 0 24px; background: var(--accent); color: var(--on-accent); font-size: 15px; font-weight: 800; letter-spacing: .01em; white-space: nowrap; clip-path: polygon(0 50%, 12px 0, calc(100% - 5px) 0, 100% 5px, 100% calc(100% - 5px), calc(100% - 5px) 100%, 12px 100%); }
+.tag::before { content: ""; position: absolute; left: 11px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: var(--surface); }
+.design.out .tag { background: var(--muted); }
+
+.sk { aspect-ratio: 4 / 5; border-radius: 18px; background: linear-gradient(100deg, var(--soft) 30%, var(--surface) 50%, var(--soft) 70%); background-size: 300% 100%; animation: shimmer 1.5s ease-in-out infinite; }
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .sk { animation: none; } .d-photo { transition: none; } }
+
+/* the big picture */
+#overlay { align-items: center; padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px)); }
+.viewer { position: relative; width: 100%; max-width: 480px; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; background: var(--bg); border-radius: 24px; box-shadow: 0 24px 70px rgba(0, 0, 0, .4); }
+.v-photo { position: relative; aspect-ratio: 1; max-height: 64vh; max-height: 64dvh; width: 100%; background: var(--soft); border-radius: 24px 24px 0 0; overflow: hidden; display: grid; place-items: center; }
+.v-photo img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.v-photo .nav { position: absolute; top: 50%; margin-top: -22px; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--surface); color: var(--ink); box-shadow: 0 2px 12px rgba(0, 0, 0, .25); }
+.nav.prev { left: 10px; } .nav.next { right: 10px; }
+.v-close { position: absolute; right: 10px; top: 10px; background: var(--surface); box-shadow: 0 2px 12px rgba(0, 0, 0, .25); }
+.v-count { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); padding: 3px 12px; border-radius: 999px; background: var(--surface); color: var(--muted); font-size: 12.5px; font-weight: 800; }
+.v-out { position: absolute; left: 12px; top: 14px; }
+.v-info { padding: 18px 22px 26px; }
+.v-info h2 { margin-top: 6px; font-family: var(--display); font-size: 28px; font-weight: 700; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.v-price { margin-top: 10px; font-family: var(--display); font-size: 36px; font-weight: 700; line-height: 1; color: var(--accent-text); }
+.v-desc { margin-top: 14px; max-width: 60ch; font-size: 15.5px; line-height: 1.6; color: var(--muted); overflow-wrap: anywhere; }
+
+footer { padding: 6px 0 30px; text-align: center; font-size: 12.5px; color: var(--faint); }
+</style>
+</head>
+<body>
+<noscript><div class="wrap" style="padding:40px 16px"><p>This page needs JavaScript to work.</p></div></noscript>
+<div id="app">
+  <div class="herobg">
+    <header class="wrap hero">
+      <p class="eyebrow"><span class="dot" id="dot" aria-hidden="true"></span>The collection</p>
+      <h1 id="shop-name">Shyden Studio</h1>
+      <p class="tagline" id="tagline"></p>
+      <p class="meta"><span class="pill plain" id="meta" hidden></span></p>
+    </header>
+  </div>
+  <nav class="cbar" id="cbar" aria-label="Collections" hidden><div class="wrap"><div class="chips" id="chips" role="group" aria-label="Collections" style="position:relative"></div></div></nav>
+  <main class="wrap" id="main">
+    <div class="search" id="tools" hidden><span class="si" id="si" aria-hidden="true"></span><label class="sr" for="q">Search designs</label><input type="text" id="q" placeholder="Search designs" autocomplete="off" enterkeyhint="search"></div>
+    <div class="seg viewseg" id="viewseg" role="radiogroup" aria-label="Show designs" hidden><label><input type="radio" name="view" value="item" checked><span>By item</span></label><label><input type="radio" name="view" value="design"><span>Custom design</span></label></div>
+    <p class="sr" id="status" role="status" aria-live="polite"></p>
+    <div id="results" aria-live="off"></div>
+  </main>
+  <footer class="wrap" id="foot"></footer>
+</div>
+<div class="overlay" id="overlay" hidden><div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-labelledby="v-name"></div></div>
+
+<script src="config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+/* Shared helpers for the shop page and the admin panel. */
+"use strict";
+const CFG = window.SHOP_CONFIG || {};
+const FB = CFG.firebase || {};
+const configured = Boolean(FB.apiKey && FB.projectId) && !/paste|your_|xxxx/i.test(`${FB.apiKey}${FB.projectId}`);
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const round2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
+const num = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? round2(Math.min(n, 1e7)) : 0; };
+const whole = (v, max) => { const n = Math.floor(Number(v)); return Number.isFinite(n) && n > 0 ? Math.min(n, max) : 0; };
+const text = (v, max) => String(v ?? "").trim().slice(0, max);
+const peso = (n) => { n = Number(n) || 0; return "₱" + n.toLocaleString("en-PH", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 }); };
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+/* a picture is only shown if it is a plain embedded image. Order documents can be written by anyone. */
+const safeImg = (v) => typeof v === "string" && v.length < 900000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v) ? v : "";
+const millis = (v) => (v && typeof v.toMillis === "function" ? v.toMillis() : Number(v) || 0);
+const isDay = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && new Date(Date.parse(v)).toISOString().startsWith(v);
+const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const fmtDay = (key) => (isDay(key) ? new Date(`${key}T12:00:00`).toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric" }) : "");
+const fmtWhen = (ms) => (ms ? new Date(ms).toLocaleString("en-PH", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "");
+const ago = (ms) => {
+  if (!ms) return "";
+  const s = Math.max(0, Math.round((Date.now() - ms) / 1000));
+  if (s < 60) return "just now";
+  if (s < 3600) return `${Math.round(s / 60)} min ago`;
+  if (s < 86400) return `${Math.round(s / 3600)} hr ago`;
+  return `${Math.round(s / 86400)} d ago`;
+};
+
+const ICON = {
+  yarn: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="M4.2 8c4-2 9-1.5 13.2 1M3.3 12.5c4.5-2.2 10.5-1.6 15 1.4M6.5 17.3c3.3-3 8-4.3 12-3.7M8.5 3.7c1.7 3 2.4 7 1.3 13.5M13.5 3.2c-.4 4-.1 8.600 2.300 13.200"/><path d="M17.500 17.500c1.500 1 2.700 2.600 3.500 4.500"/></svg>',
+  bag: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7h12l1 13H5L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>',
+  plus: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+  minus: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>',
+  x: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  check: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>',
+  copy: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>',
+  chat: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.800 7L4 20l1.100-3.800A8 8 0 1 1 20 12z"/></svg>',
+  photo: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.800"/><path d="M21 16l-5-5-9 9"/></svg>',
+  down: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>',
+  bell: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.500 2h-15L6 17z"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>',
+  mute: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 9-5.200M18 11v6l1.500 2H8"/><path d="M3 3l18 18"/></svg>'
+};
+const svg = (name, size = 20) => ICON[name].replaceAll("{s}", size);
+
+let toastTimer = 0;
+function toast(message, ms = 3200, lift = false) {
+  let el = $("#toast");
+  if (!el) { el = document.createElement("div"); el.id = "toast"; el.className = "toast"; el.setAttribute("role", "status"); document.body.append(el); }
+  el.textContent = message; el.classList.toggle("lift", lift); el.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, ms);
+}
+
+async function copyText(value) {
+  try { await navigator.clipboard.writeText(value); return true; } catch (e) {}
+  try {
+    const area = document.createElement("textarea");
+    area.value = value; area.setAttribute("readonly", ""); area.style.cssText = "position:fixed;left:-9999px;top:0";
+    document.body.append(area); area.select(); const ok = document.execCommand("copy"); area.remove(); return ok;
+  } catch (e) { return false; }
+}
+
+/* "shydenstudio", "m.me/shydenstudio" or a Facebook page address all become a Messenger link. Only https is used. */
+function messengerUrl(value) {
+  let v = String(value ?? "").trim();
+  if (!v) return "";
+  const fb = v.match(/^https?:\/\/(?:www\.|m\.)?(?:facebook|fb)\.com\/([^/?#]+)/i);
+  if (fb && fb[1].toLowerCase() !== "profile.php") return `https://m.me/${encodeURIComponent(fb[1])}`;
+  if (/^https:\/\//i.test(v)) return v;
+  if (/^http:\/\//i.test(v)) return "";
+  v = v.replace(/^@/, "").replace(/^(?:www\.)?m\.me\//i, "");
+  return /^[A-Za-z0-9._-]{3,80}$/.test(v) ? `https://m.me/${v}` : "";
+}
+
+function startFirebase(withAuth) {
+  if (typeof firebase === "undefined") throw new Error("The Firebase files did not load. Check your internet.");
+  if (!firebase.apps.length) firebase.initializeApp(FB);
+  const db = firebase.firestore();
+  try { db.settings({ experimentalAutoDetectLongPolling: true, merge: true }); } catch (e) {}
+  return { db, auth: withAuth ? firebase.auth() : null };
+}
+
+/* ---------- pictures: shrink before they go into the database ---------- */
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error("That picture could not be opened. Try a JPG or PNG."));
+    img.src = src;
+  });
+}
+function scaled(img, edge, quality) {
+  const k = Math.min(1, edge / Math.max(img.naturalWidth, img.naturalHeight));
+  const w = Math.max(1, Math.round(img.naturalWidth * k)), h = Math.max(1, Math.round(img.naturalHeight * k));
+  const canvas = document.createElement("canvas"); canvas.width = w; canvas.height = h;
+  const ctx = canvas.getContext("2d"); ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, w, h); ctx.drawImage(img, 0, 0, w, h);
+  return canvas.toDataURL("image/jpeg", quality);
+}
+async function resizeFile(file, edge, quality) {
+  if (!file || !/^image\//.test(file.type)) throw new Error("Please choose a picture.");
+  const url = URL.createObjectURL(file);
+  try { return scaled(await loadImage(url), edge, quality); } finally { URL.revokeObjectURL(url); }
+}
+const resizeDataUrl = async (src, edge, quality) => scaled(await loadImage(src), edge, quality);
+
+function friendlyError(err) {
+  const code = err && err.code ? String(err.code) : "";
+  if (code === "permission-denied") return "Not allowed. The database rules are missing or don't match this account.";
+  if (code === "unavailable" || code === "auth/network-request-failed") return "Can't reach the internet right now.";
+  if (code === "auth/invalid-credential" || code === "auth/wrong-password" || code === "auth/user-not-found" || code === "auth/invalid-login-credentials") return "That email or password isn't right.";
+  if (code === "auth/invalid-email") return "That email address doesn't look right.";
+  if (code === "auth/too-many-requests") return "Too many tries. Wait a few minutes and try again.";
+  if (code === "auth/operation-not-allowed") return "Email sign-in isn't turned on in Firebase yet.";
+  if (code === "auth/user-disabled") return "This account is turned off in Firebase.";
+  if (code === "resource-exhausted") return "The free daily limit was reached. Try again tomorrow.";
+  return (err && err.message) || "Something went wrong.";
+}
+
+/* the screen shown when config.js has not been filled in yet */
+function setupNeededHtml(what) {
+  return `<div class="wrap" style="--w:560px;padding-top:56px;padding-bottom:56px"><div class="card" style="padding:28px 22px;text-align:center">
+    <div style="color:var(--accent-text);margin-bottom:10px">${svg("yarn", 44)}</div>
+    <h1 style="font-family:var(--display);font-size:26px;margin-bottom:10px">${esc(what)} isn't connected yet</h1>
+    <p class="muted">This page needs your Firebase details. Open <b>config.js</b> in your GitHub repository, paste the details from the setup guide, and save. Then reload this page.</p>
+  </div></div>`;
+}
+
+/* What a shop setting, a product and an order look like. Everything read from the database goes through these,
+   because an order can be written by anyone who opens the shop page. */
+const STATUSES = ["new", "quoted", "confirmed", "making", "ready", "done", "cancelled"];
+const DEFAULTS = {
+  name: "Shyden Studio", tagline: "Handmade crochet keychains, hairclips and more", announcement: "",
+  closed: false, closedMsg: "We're taking a short break. You can still look around.",
+  gcashNumber: "", gcashName: "", messenger: "", deliveryFee: 0, deliveryNote: "", pickupNote: "",
+  customOn: true, customNote: "",
+  collectionOrder: "Keychains, Plushies, Hairclips",   /* the Collection page lists these first, in this order */
+  designOrder: "Mushroom"                              /* "Custom design" rows that come first, in this order */
+};
+function cleanSettings(raw) {
+  const r = raw && typeof raw === "object" ? raw : {};
+  return {
+    name: text(r.name, 40) || DEFAULTS.name,
+    tagline: r.tagline === undefined ? DEFAULTS.tagline : text(r.tagline, 90),
+    announcement: text(r.announcement, 200),
+    closed: r.closed === true,
+    closedMsg: text(r.closedMsg, 200) || DEFAULTS.closedMsg,
+    gcashNumber: text(r.gcashNumber, 30), gcashName: text(r.gcashName, 60),
+    messenger: text(r.messenger, 200),
+    deliveryFee: num(r.deliveryFee), deliveryNote: text(r.deliveryNote, 200), pickupNote: text(r.pickupNote, 200),
+    customOn: r.customOn !== false, customNote: text(r.customNote, 300),
+    collectionOrder: r.collectionOrder === undefined ? DEFAULTS.collectionOrder : text(r.collectionOrder, 200),
+    designOrder: r.designOrder === undefined ? DEFAULTS.designOrder : text(r.designOrder, 200)
+  };
+}
+function cleanProduct(raw) {
+  const r = raw && typeof raw === "object" ? raw : {};
+  return {
+    name: text(r.name, 80), price: num(r.price), category: text(r.category, 40) || "Others", desc: text(r.desc, 240),
+    photo: safeImg(r.photo), soldOut: r.soldOut === true, hidden: r.hidden === true, createdAt: millis(r.createdAt)
+  };
+}
+function cleanOrder(raw) {
+  const r = raw && typeof raw === "object" ? raw : {};
+  const c = r.custom && typeof r.custom === "object" ? r.custom : {};
+  const items = (Array.isArray(r.items) ? r.items : []).slice(0, 30).map((i) => ({
+    id: text(i && i.id, 64), name: text(i && i.name, 80) || "Item", price: num(i && i.price), qty: whole(i && i.qty, 99) || 1
+  }));
+  return {
+    code: text(r.code, 16), kind: r.kind === "custom" ? "custom" : "ready",
+    name: text(r.name, 80), contact: text(r.contact, 120), method: r.method === "delivery" ? "delivery" : "pickup",
+    address: text(r.address, 300), wanted: isDay(r.wanted) ? r.wanted : "",
+    pay: r.pay === "gcash" ? "gcash" : "cash", payRef: text(r.payRef, 40), notes: text(r.notes, 600),
+    items,
+    custom: { design: text(c.design, 300), colors: text(c.colors, 120), size: text(c.size, 120), qty: whole(c.qty, 99) || 1, budget: num(c.budget) },
+    photos: (Array.isArray(r.photos) ? r.photos : []).slice(0, 3).map(safeImg).filter(Boolean),
+    subtotal: num(r.subtotal), fee: num(r.fee), total: num(r.total),
+    status: STATUSES.includes(r.status) ? r.status : "new",
+    createdAt: millis(r.createdAt),
+    /* written by the shop only */
+    quote: num(r.quote), down: num(r.down), paid: num(r.paid), readyBy: isDay(r.readyBy) ? r.readyBy : "", reply: text(r.reply, 400)
+  };
+}
+/* what the customer owes: the cart total, or the quote for a custom piece (0 until a quote is sent) */
+const amountOf = (o) => (o.kind === "custom" ? o.quote : o.total);
+const itemsText = (o) => (o.kind === "custom" ? o.custom.design : o.items.map((i) => `${i.qty}× ${i.name}`).join(", "));
+
+</script>
+<script>
+(() => {
+"use strict";
+const ICO = {
+  search: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.500-3.500"/></svg>',
+  left: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
+  right: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>'
+};
+const state = { settings: { ...DEFAULTS }, products: new Map(), loaded: false, problem: "", view: "item", cat: "", q: "", open: "", pushed: false, sig: "" };
+let db = null, loadTimer = 0;
+const results = $("#results"), chips = $("#chips"), overlay = $("#overlay"), viewer = $("#viewer");
+
+/* ---------- start (called at the very end, once everything below exists) ---------- */
+function start() {
+  if (!configured) { $("#app").innerHTML = setupNeededHtml("The collection"); return; }
+  $("#dot").innerHTML = svg("yarn", 18); $("#si").innerHTML = ICO.search;
+  try { if (history.state && history.state.viewer) history.replaceState(null, "", location.href); } catch (e) {}
+  applyHash();
+  try { db = startFirebase(false).db; } catch (e) { state.problem = friendlyError(e); }
+  if (db) listen();
+  render();
+}
+function listen() {
+  loadTimer = setTimeout(() => { if (!state.loaded) { state.problem = "The collection is taking too long to open. Check your internet and reload."; render(); } }, 12000);
+  /* the shop name and tagline are nice to have: if they cannot be read the page still works */
+  db.doc("settings/shop").onSnapshot((snap) => { state.settings = cleanSettings(snap.exists ? snap.data() : {}); applySettings(); if (state.loaded) { render(); syncViewer(); } }, () => {});
+  db.collection("products").onSnapshot((snap) => {
+    state.products = new Map(); snap.forEach((d) => { const p = cleanProduct(d.data()); if (p.name && p.price > 0) state.products.set(d.id, p); });
+    state.loaded = true; state.problem = ""; clearTimeout(loadTimer);
+    const sig = JSON.stringify([...state.products].map(([id, p]) => [id, p.name, p.price, p.category, p.desc, p.soldOut, p.hidden, p.createdAt, p.photo.length, p.photo.slice(-24)]));
+    if (sig !== state.sig) { state.sig = sig; render(); syncViewer(); }
+  }, (err) => {
+    clearTimeout(loadTimer);
+    state.problem = err && err.code === "permission-denied" ? "The collection isn't open yet. The database rules have not been set up." : `The collection could not load. ${friendlyError(err)}`;
+    render();
+  });
+}
+function applySettings() {
+  const s = state.settings;
+  $("#shop-name").textContent = s.name; $("#tagline").textContent = s.tagline; $("#tagline").hidden = !s.tagline;
+  document.title = `${s.name} · Collection`;
+  $("#foot").textContent = `${s.name} · handmade with love`;
+}
+
+/* ---------- what is on screen ---------- */
+const sorted = () => [...state.products].map(([id, p]) => ({ id, ...p })).filter((p) => !p.hidden).sort((a, b) => a.price - b.price || a.name.localeCompare(b.name));   // cheapest first
+/* collections follow the order typed in Shop settings (Keychains, Plushies, Hairclips by default). The rest go A to Z and "Others" comes last */
+const norm = (v) => String(v).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "").replace(/s$/, "");
+function rank(name) {
+  const i = state.settings.collectionOrder.split(",").map(norm).filter(Boolean).indexOf(norm(name));
+  return i >= 0 ? i : norm(name) === "other" ? 1e6 : 1e3;
+}
+const byName = (a, b) => rank(a) - rank(b) || a.localeCompare(b);
+/* "Custom design": the design is the name without its last word, which is the kind of item. "Mushroom keychain" and "Mushroom hairclip" are both "Mushroom".
+   A kind of two words, like "hair clip" in the Hairclips collection, is handled too. */
+function designOf(p, kinds) {
+  const w = p.name.trim().split(/\s+/);
+  if (w.length < 2) return w[0] || "";
+  const two = norm(w.slice(-2).join(""));
+  return w.slice(0, w.length > 2 && two && kinds.has(two) ? -2 : -1).join(" ");
+}
+function designGroups(list, names) {
+  const kinds = new Set(names.map(norm)), map = new Map();
+  for (const p of list) {   // list is cheapest first, so each design is placed by its cheapest piece
+    const label = designOf(p, kinds), key = label.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim() || p.id;
+    if (!map.has(key)) map.set(key, { label: label.charAt(0).toUpperCase() + label.slice(1), items: [] });
+    map.get(key).items.push(p);
+  }
+  return [...map.values()];
+}
+function view() {
+  const all = sorted(), names = [...new Set(all.map((p) => p.category))].sort(byName);
+  const rowsExist = designGroups(all, names).some((g) => g.items.length > 1);
+  if (state.loaded) { if (state.cat && !names.includes(state.cat)) state.cat = ""; if (state.view === "design" && !rowsExist) state.view = "item"; }
+  const byDesign = state.view === "design", q = state.q.trim().toLowerCase();
+  const shown = all.filter((p) => (byDesign || !state.cat || p.category === state.cat) && (!q || `${p.name} ${p.desc} ${p.category}`.toLowerCase().includes(q)));
+  let groups;
+  if (byDesign) {
+    const first = state.settings.designOrder.split(",").map(norm).filter(Boolean), at = (g) => { const i = first.indexOf(norm(g.label)); return i >= 0 ? i : 1e3; };
+    /* pieces go in collection order (Keychains, Plushies, Hairclips, ...), then A to Z; the rows go A to Z, after the designs listed in "Designs to show first" */
+    const pieceOrder = (a, b) => rank(a.category) - rank(b.category) || a.category.localeCompare(b.category) || a.name.localeCompare(b.name);
+    const dg = designGroups(shown, names);
+    groups = dg.filter((g) => g.items.length > 1).sort((a, b) => at(a) - at(b) || a.label.localeCompare(b.label)).map((g) => ({ name: g.label, items: g.items.slice().sort(pieceOrder), row: true }));
+    const single = dg.filter((g) => g.items.length === 1).map((g) => g.items[0]).sort(pieceOrder);
+    if (single.length) groups.push({ name: groups.length ? "More designs" : "All designs", items: single, row: false });
+  } else {
+    groups = names.map((n) => ({ name: n, items: shown.filter((p) => p.category === n) })).filter((g) => g.items.length);
+  }
+  return { all, names, groups, shown: groups.flatMap((g) => g.items), q, rowsExist, byDesign };
+}
+const card = (p) => `<button type="button" class="design${p.soldOut ? " out" : ""}" data-open="${esc(p.id)}" aria-label="${esc(p.name)}, ${peso(p.price)}${p.soldOut ? ", sold out" : ""}">
+    <span class="d-photo">${p.photo ? `<img src="${p.photo}" alt="" loading="lazy" decoding="async">` : `<span class="photo-ph">${svg("yarn", 44)}</span>`}${p.soldOut ? '<span class="pill bad d-out">Sold out</span>' : ""}<span class="tag">${peso(p.price)}</span></span>
+    <span class="d-name">${esc(p.name)}</span></button>`;
+const blocked = () => `<div class="empty"><h3>Oops</h3><p>${esc(state.problem)}</p><p style="margin-top:14px"><button class="btn primary" type="button" id="reload">Try again</button></p></div>`;
+
+function render() {
+  if (!configured) return;
+  if (state.problem && !state.products.size) {
+    $("#cbar").hidden = true; $("#tools").hidden = true; $("#viewseg").hidden = true; $("#meta").hidden = true; results.innerHTML = blocked(); return;
+  }
+  if (!state.loaded) {
+    results.setAttribute("aria-busy", "true");
+    results.innerHTML = `<div class="sec" role="status" aria-label="Loading designs"><div class="grid">${'<div class="sk" aria-hidden="true"></div>'.repeat(6)}</div></div>`; return;
+  }
+  results.removeAttribute("aria-busy");
+  const v = view();
+  const meta = $("#meta");
+  meta.hidden = !v.all.length; meta.textContent = `${plural(v.all.length, "design")}${v.names.length > 1 ? ` · ${plural(v.names.length, "collection")}` : ""}`;
+  const manyDesigns = v.all.length >= 6;
+  $("#tools").hidden = !manyDesigns; if (!manyDesigns && state.q) { state.q = ""; $("#q").value = ""; }
+  $("#cbar").hidden = v.byDesign || v.names.length < 2;
+  $("#viewseg").hidden = !v.rowsExist; $(`#viewseg input[value="${v.byDesign ? "design" : "item"}"]`).checked = true;
+  chips.innerHTML = ["", ...v.names].map((c) => `<button type="button" class="chip" data-cat="${esc(c)}" aria-pressed="${c === state.cat}">${c ? esc(c) : "All designs"}<span class="n">${c ? v.all.filter((p) => p.category === c).length : v.all.length}</span></button>`).join("");
+  if (!v.all.length) {
+    results.innerHTML = `<div class="empty"><div style="color:var(--accent-text);margin-bottom:8px">${svg("yarn", 44)}</div><h3>New designs are coming soon</h3><p>Please check back in a little while.</p></div>`;
+    $("#status").textContent = ""; return;
+  }
+  if (!v.shown.length) {
+    results.innerHTML = `<div class="empty"><h3>Nothing matches that</h3><p>Try another word.</p></div>`;
+    $("#status").textContent = "No designs match."; return;
+  }
+  results.innerHTML = v.groups.map((g) => `<section class="sec" aria-label="${esc(g.name)}"><div class="sec-head"><h2>${esc(g.name)}</h2><span class="count">${plural(g.items.length, g.row ? "piece" : "design")}</span></div><div class="grid${g.row ? " swipe" : ""}">${g.items.map(card).join("")}</div></section>`).join("");
+  $("#status").textContent = v.q ? `${plural(v.shown.length, "design")} found.` : "";
+}
+
+/* ---------- the address: #Keychains opens a collection, #view=design opens "Custom design" ---------- */
+function applyHash() {
+  if (location.hash === "#view=design") { state.view = "design"; state.cat = ""; return; }
+  state.view = "item";
+  try { state.cat = decodeURIComponent(location.hash.slice(1)).slice(0, 40); } catch (e) { state.cat = ""; }
+}
+window.addEventListener("hashchange", () => { applyHash(); render(); });
+const setAddress = () => { try { history.replaceState(history.state, "", state.view === "design" ? "#view=design" : state.cat ? `#${encodeURIComponent(state.cat)}` : location.pathname + location.search); } catch (e) {} };
+function setCat(c) {
+  state.cat = c; setAddress(); render();
+  const on = $('.chip[aria-pressed="true"]', chips); if (on) chips.scrollLeft = on.offsetLeft - (chips.clientWidth - on.offsetWidth) / 2;
+  const top = $("#main").getBoundingClientRect().top + window.scrollY - $("#cbar").offsetHeight - 6;
+  if (window.scrollY > top) window.scrollTo({ top, behavior: "smooth" });
+}
+function setView(v) {
+  state.view = v; setAddress(); render();
+  const top = $("#viewseg").getBoundingClientRect().top + window.scrollY - 12;
+  if (window.scrollY > top) window.scrollTo({ top, behavior: "smooth" });
+}
+$("#viewseg").addEventListener("change", (e) => { if (e.target.name === "view") setView(e.target.value); });
+chips.addEventListener("click", (e) => { const b = e.target.closest("[data-cat]"); if (b) setCat(b.dataset.cat); });
+$("#q").addEventListener("input", (e) => { state.q = e.target.value; render(); });
+results.addEventListener("click", (e) => {
+  if (e.target.closest("#reload")) { location.reload(); return; }
+  const b = e.target.closest("[data-open]"); if (b) openViewer(b.dataset.open);
+});
+
+/* ---------- the big picture ---------- */
+const isOpen = () => !overlay.hidden;
+function openViewer(id) {
+  if (!state.products.has(id) || isOpen()) return;
+  state.open = id;
+  try { history.pushState({ viewer: id }, "", location.href); state.pushed = true; } catch (e) { state.pushed = false; }
+  showViewer(true);
+}
+function showViewer(focusClose) {
+  const v = view(); let i = v.shown.findIndex((p) => p.id === state.open), p = v.shown[i];
+  if (!p) { const raw = state.products.get(state.open); if (!raw || raw.hidden) { closeViewer(); return; } p = { id: state.open, ...raw }; i = 0; }
+  const n = Math.max(v.shown.length, 1), many = v.shown.length > 1;
+  const had = viewer.contains(document.activeElement) && document.activeElement.matches("[data-nav]") ? document.activeElement.dataset.nav : "";
+  viewer.innerHTML = `<div class="v-photo">${p.photo ? `<img src="${p.photo}" alt="${esc(p.name)}">` : `<div class="photo-ph">${svg("yarn", 72)}</div>`}
+      ${many ? `<button type="button" class="nav prev" data-nav="-1" aria-label="Previous design">${ICO.left}</button><button type="button" class="nav next" data-nav="1" aria-label="Next design">${ICO.right}</button><span class="v-count">${i + 1} / ${n}</span>` : ""}
+      ${p.soldOut ? '<span class="pill bad v-out">Sold out</span>' : ""}
+      <button type="button" class="icon-btn v-close" data-close aria-label="Close">${svg("x", 20)}</button></div>
+    <div class="v-info"><p class="eyebrow">${esc(p.category)}</p><h2 id="v-name">${esc(p.name)}</h2><p class="v-price">${peso(p.price)}</p>${p.desc ? `<p class="v-desc">${esc(p.desc)}</p>` : ""}</div>`;
+  overlay.hidden = false; $("#app").inert = true; document.body.style.overflow = "hidden";
+  if (focusClose) { viewer.scrollTop = 0; $(".v-close", viewer).focus(); }
+  else if (had) { const again = $(`[data-nav="${had}"]`, viewer); if (again) again.focus(); }
+}
+function step(d) {
+  const v = view(); if (v.shown.length < 2) return;
+  const i = v.shown.findIndex((p) => p.id === state.open);
+  state.open = v.shown[(i + d + v.shown.length) % v.shown.length].id; viewer.scrollTop = 0; showViewer(false);
+}
+function hideViewer() {
+  const id = state.open;
+  overlay.hidden = true; viewer.innerHTML = ""; state.open = ""; $("#app").inert = false; document.body.style.overflow = "";
+  const el = id && $(`[data-open="${CSS.escape(id)}"]`, results);
+  if (el) { el.focus({ preventScroll: true }); const r = el.getBoundingClientRect(); if (r.bottom < 0 || r.top > window.innerHeight) el.scrollIntoView({ block: "center" }); }
+}
+function closeViewer() {
+  if (!isOpen()) return;
+  if (state.pushed) { state.pushed = false; try { history.back(); return; } catch (e) {} }
+  hideViewer();
+}
+function syncViewer() { if (isOpen()) showViewer(false); }
+window.addEventListener("popstate", () => { if (isOpen()) { state.pushed = false; hideViewer(); } });   // the phone's Back button closes the picture
+overlay.addEventListener("click", (e) => {
+  if (e.target === overlay || e.target.closest("[data-close]")) { closeViewer(); return; }
+  const nav = e.target.closest("[data-nav]"); if (nav) step(Number(nav.dataset.nav));
+});
+document.addEventListener("keydown", (e) => {
+  if (!isOpen()) return;
+  if (e.key === "Escape") closeViewer(); else if (e.key === "ArrowLeft") step(-1); else if (e.key === "ArrowRight") step(1);
+});
+let tx = 0, ty = 0;
+viewer.addEventListener("touchstart", (e) => { const t = e.changedTouches[0]; tx = t.clientX; ty = t.clientY; }, { passive: true });
+viewer.addEventListener("touchend", (e) => {
+  const t = e.changedTouches[0], dx = t.clientX - tx, dy = t.clientY - ty;
+  if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.6) step(dx < 0 ? 1 : -1);
+}, { passive: true });
+
+start();
+})();
+</script>
+</body>
+</html>
