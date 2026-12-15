@@ -324,7 +324,7 @@ const DEFAULTS = {
   gcashNumber: "", gcashName: "", messenger: "", deliveryFee: 0, deliveryNote: "", pickupNote: "",
   customOn: true, customNote: "",
   collectionOrder: "Keychains, Plushies, Hairclips",   /* the Collection page lists these first, in this order */
-  designOrder: "Mushroom"                              /* "Custom design" rows that come first, in this order */
+  designOrder: ""                                      /* "Custom design" rows pinned to the top, in this order (empty: every row goes A to Z) */
 };
 function cleanSettings(raw) {
   const r = raw && typeof raw === "object" ? raw : {};
@@ -346,7 +346,7 @@ function cleanProduct(raw) {
   const r = raw && typeof raw === "object" ? raw : {};
   return {
     name: text(r.name, 80), price: num(r.price), category: text(r.category, 40) || "Others", desc: text(r.desc, 240),
-    photo: safeImg(r.photo), soldOut: r.soldOut === true, hidden: r.hidden === true, createdAt: millis(r.createdAt)
+    designRow: text(r.designRow, 40), photo: safeImg(r.photo), soldOut: r.soldOut === true, hidden: r.hidden === true, createdAt: millis(r.createdAt)
   };
 }
 function cleanOrder(raw) {
@@ -714,10 +714,11 @@ document.addEventListener("change", async (e) => {
 
 let editPhoto = "";
 function openProduct(id) {
-  const p = id ? state.products.get(id) : { name: "", price: "", category: "", desc: "", photo: "", soldOut: false, hidden: false };
+  const p = id ? state.products.get(id) : { name: "", price: "", category: "", designRow: "", desc: "", photo: "", soldOut: false, hidden: false };
   if (!p) return;
   editPhoto = p.photo;
   const cats = [...new Set([...state.products.values()].map((x) => x.category))];
+  const rowNames = [...new Set([...state.products.values()].map((x) => x.designRow).filter(Boolean))].sort((a, b) => a.localeCompare(b));
   openSheet(`<div class="sheet-head"><h2>${id ? "Edit product" : "New product"}</h2><button type="button" class="icon-btn" data-close aria-label="Close">${svg("x", 20)}</button></div>
     <form class="form" id="p-form" data-id="${esc(id || "")}" novalidate>
       <div class="field"><span class="lbl">Photo</span><div class="row2"><div class="thumb" id="p-thumb" style="width:96px;height:96px;border-radius:14px;overflow:hidden;background:var(--soft)"></div>
@@ -726,6 +727,7 @@ function openProduct(id) {
       <div class="field"><label for="p-name">Name</label><input type="text" id="p-name" maxlength="80" required value="${esc(p.name)}" placeholder="Frog keychain"></div>
       <div class="two keep"><div class="field"><label for="p-price">Price (₱)</label><input type="number" id="p-price" min="1" step="1" inputmode="decimal" required value="${p.price || ""}"></div>
         <div class="field"><label for="p-cat">Category</label><input type="text" id="p-cat" list="cats" maxlength="40" value="${esc(p.category === "Others" && !id ? "" : p.category)}" placeholder="Keychains"><datalist id="cats">${cats.map((c) => `<option value="${esc(c)}">`).join("")}</datalist></div></div>
+      <div class="field"><label for="p-row">Design row (optional)</label><input type="text" id="p-row" list="rownames" maxlength="40" value="${esc(p.designRow)}" placeholder="Mushroom"><datalist id="rownames">${rowNames.map((c) => `<option value="${esc(c)}">`).join("")}</datalist><span class="hint">On the Collection page's "Custom design" view, pieces with the same row name sit together in one row you can swipe. Leave it empty to use the first words of the name.</span></div>
       <div class="field"><label for="p-desc">Short description (optional)</label><textarea id="p-desc" maxlength="240" rows="3">${esc(p.desc)}</textarea></div>
       <label class="check"><input type="checkbox" id="p-out"${p.soldOut ? " checked" : ""}> Sold out</label>
       <label class="check"><input type="checkbox" id="p-hide"${p.hidden ? " checked" : ""}> Hide from customers</label>
@@ -755,7 +757,7 @@ async function saveProduct(e) {
   const name = text($("#p-name").value, 80), price = num($("#p-price").value);
   if (!name) { err.textContent = "Enter a name."; err.hidden = false; return; }
   if (!price) { err.textContent = "Enter a price."; err.hidden = false; return; }
-  const data = { name, price, category: text($("#p-cat").value, 40) || "Others", desc: text($("#p-desc").value, 240), photo: editPhoto, soldOut: $("#p-out").checked, hidden: $("#p-hide").checked, updatedAt: Date.now() };
+  const data = { name, price, category: text($("#p-cat").value, 40) || "Others", designRow: text($("#p-row").value, 40), desc: text($("#p-desc").value, 240), photo: editPhoto, soldOut: $("#p-out").checked, hidden: $("#p-hide").checked, updatedAt: Date.now() };
   err.hidden = true; btn.disabled = true; btn.textContent = "Saving…";
   try {
     if (id) await db.doc(`products/${id}`).update(data);
@@ -820,7 +822,7 @@ function renderSettings(main) {
         <div class="field"><label for="s-dnote">Delivery note</label><input type="text" id="s-dnote" maxlength="200" value="${esc(s.deliveryNote)}" placeholder="Metro Manila only"></div></div>
       <h2 style="margin-top:6px">Collection page</h2>
       <div class="field"><label for="s-corder">Collections order</label><input type="text" id="s-corder" maxlength="200" value="${esc(s.collectionOrder)}" placeholder="Keychains, Plushies, Hairclips"><span class="hint">Type them in the order you want, with commas. The rest follow A to Z. Your collections now: ${cats.length ? cats.map(esc).join(", ") : "none yet"}.</span></div>
-      <div class="field"><label for="s-dorder">Designs to show first</label><input type="text" id="s-dorder" maxlength="200" value="${esc(s.designOrder)}" placeholder="Mushroom"><span class="hint">On the "Custom design" view, these rows come first. The rest go A to Z.</span></div>
+      <div class="field"><label for="s-dorder">Rows to show first (optional)</label><input type="text" id="s-dorder" maxlength="200" value="${esc(s.designOrder)}" placeholder="Leave empty for A to Z"><span class="hint">On the "Custom design" view, every row goes A to Z. Type row names here, like Mushroom, Daisy, to put them at the top in that order.</span></div>
       <h2 style="margin-top:6px">Custom orders</h2>
       <label class="check"><input type="checkbox" id="s-custom"${s.customOn ? " checked" : ""}> Accept custom order requests</label>
       <div class="field"><label for="s-cnote">Note above the custom form</label><textarea id="s-cnote" maxlength="300" rows="3" placeholder="Most custom pieces take 5 to 7 days.">${esc(s.customNote)}</textarea></div>

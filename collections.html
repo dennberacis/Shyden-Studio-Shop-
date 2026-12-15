@@ -356,7 +356,7 @@ const DEFAULTS = {
   gcashNumber: "", gcashName: "", messenger: "", deliveryFee: 0, deliveryNote: "", pickupNote: "",
   customOn: true, customNote: "",
   collectionOrder: "Keychains, Plushies, Hairclips",   /* the Collection page lists these first, in this order */
-  designOrder: "Mushroom"                              /* "Custom design" rows that come first, in this order */
+  designOrder: ""                                      /* "Custom design" rows pinned to the top, in this order (empty: every row goes A to Z) */
 };
 function cleanSettings(raw) {
   const r = raw && typeof raw === "object" ? raw : {};
@@ -378,7 +378,7 @@ function cleanProduct(raw) {
   const r = raw && typeof raw === "object" ? raw : {};
   return {
     name: text(r.name, 80), price: num(r.price), category: text(r.category, 40) || "Others", desc: text(r.desc, 240),
-    photo: safeImg(r.photo), soldOut: r.soldOut === true, hidden: r.hidden === true, createdAt: millis(r.createdAt)
+    designRow: text(r.designRow, 40), photo: safeImg(r.photo), soldOut: r.soldOut === true, hidden: r.hidden === true, createdAt: millis(r.createdAt)
   };
 }
 function cleanOrder(raw) {
@@ -436,7 +436,7 @@ function listen() {
   db.collection("products").onSnapshot((snap) => {
     state.products = new Map(); snap.forEach((d) => { const p = cleanProduct(d.data()); if (p.name && p.price > 0) state.products.set(d.id, p); });
     state.loaded = true; state.problem = ""; clearTimeout(loadTimer);
-    const sig = JSON.stringify([...state.products].map(([id, p]) => [id, p.name, p.price, p.category, p.desc, p.soldOut, p.hidden, p.createdAt, p.photo.length, p.photo.slice(-24)]));
+    const sig = JSON.stringify([...state.products].map(([id, p]) => [id, p.name, p.price, p.category, p.designRow, p.desc, p.soldOut, p.hidden, p.createdAt, p.photo.length, p.photo.slice(-24)]));
     if (sig !== state.sig) { state.sig = sig; render(); syncViewer(); }
   }, (err) => {
     clearTimeout(loadTimer);
@@ -460,8 +460,8 @@ function rank(name) {
   return i >= 0 ? i : norm(name) === "other" ? 1e6 : 1e3;
 }
 const byName = (a, b) => rank(a) - rank(b) || a.localeCompare(b);
-/* "Custom design": the design is the name without its last word, which is the kind of item. "Mushroom keychain" and "Mushroom hairclip" are both "Mushroom".
-   A kind of two words, like "hair clip" in the Hairclips collection, is handled too. */
+/* "Custom design": a piece goes in the row typed on it in the admin ("Design row"). Without one, its design is the name without its last word,
+   which is the kind of item: "Mushroom keychain" and "Mushroom hairclip" are both "Mushroom". A kind of two words, like "hair clip" in the Hairclips collection, is handled too. */
 function designOf(p, kinds) {
   const w = p.name.trim().split(/\s+/);
   if (w.length < 2) return w[0] || "";
@@ -471,27 +471,30 @@ function designOf(p, kinds) {
 function designGroups(list, names) {
   const kinds = new Set(names.map(norm)), map = new Map();
   for (const p of list) {   // list is cheapest first, so each design is placed by its cheapest piece
-    const label = designOf(p, kinds), key = label.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim() || p.id;
-    if (!map.has(key)) map.set(key, { label: label.charAt(0).toUpperCase() + label.slice(1), items: [] });
-    map.get(key).items.push(p);
+    const label = p.designRow || designOf(p, kinds), key = label.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim() || p.id, cap = label.charAt(0).toUpperCase() + label.slice(1);
+    if (!map.has(key)) map.set(key, { label: cap, items: [], typed: false });
+    const g = map.get(key); if (p.designRow && !g.typed) g.label = cap;   // a row name typed by the owner wins over one made from a name
+    if (p.designRow) g.typed = true;
+    g.items.push(p);
   }
   return [...map.values()];
 }
 function view() {
   const all = sorted(), names = [...new Set(all.map((p) => p.category))].sort(byName);
-  const rowsExist = designGroups(all, names).some((g) => g.items.length > 1);
+  const isRow = (g) => g.items.length > 1 || g.typed;   // a typed row always shows, even with one piece
+  const rowsExist = designGroups(all, names).some(isRow);
   if (state.loaded) { if (state.cat && !names.includes(state.cat)) state.cat = ""; if (state.view === "design" && !rowsExist) state.view = "item"; }
   const byDesign = state.view === "design", q = state.q.trim().toLowerCase();
   const shown = all.filter((p) => (byDesign || !state.cat || p.category === state.cat) && (!q || `${p.name} ${p.desc} ${p.category}`.toLowerCase().includes(q)));
   let groups;
   if (byDesign) {
     const first = state.settings.designOrder.split(",").map(norm).filter(Boolean), at = (g) => { const i = first.indexOf(norm(g.label)); return i >= 0 ? i : 1e3; };
-    /* pieces go in collection order (Keychains, Plushies, Hairclips, ...), then A to Z; the rows go A to Z, after the designs listed in "Designs to show first" */
+    /* every row swipes sideways on a phone. Pieces go in collection order (Keychains, Plushies, Hairclips, ...), then A to Z; the rows go A to Z, after any listed in "Rows to show first" */
     const pieceOrder = (a, b) => rank(a.category) - rank(b.category) || a.category.localeCompare(b.category) || a.name.localeCompare(b.name);
     const dg = designGroups(shown, names);
-    groups = dg.filter((g) => g.items.length > 1).sort((a, b) => at(a) - at(b) || a.label.localeCompare(b.label)).map((g) => ({ name: g.label, items: g.items.slice().sort(pieceOrder), row: true }));
-    const single = dg.filter((g) => g.items.length === 1).map((g) => g.items[0]).sort(pieceOrder);
-    if (single.length) groups.push({ name: groups.length ? "More designs" : "All designs", items: single, row: false });
+    groups = dg.filter(isRow).sort((a, b) => at(a) - at(b) || a.label.localeCompare(b.label)).map((g) => ({ name: g.label, items: g.items.slice().sort(pieceOrder), row: true, swipe: true }));
+    const single = dg.filter((g) => !isRow(g)).map((g) => g.items[0]).sort(pieceOrder);
+    if (single.length) groups.push({ name: groups.length ? "More designs" : "All designs", items: single, row: false, swipe: true });
   } else {
     groups = names.map((n) => ({ name: n, items: shown.filter((p) => p.category === n) })).filter((g) => g.items.length);
   }
@@ -528,7 +531,7 @@ function render() {
     results.innerHTML = `<div class="empty"><h3>Nothing matches that</h3><p>Try another word.</p></div>`;
     $("#status").textContent = "No designs match."; return;
   }
-  results.innerHTML = v.groups.map((g) => `<section class="sec" aria-label="${esc(g.name)}"><div class="sec-head"><h2>${esc(g.name)}</h2><span class="count">${plural(g.items.length, g.row ? "piece" : "design")}</span></div><div class="grid${g.row ? " swipe" : ""}">${g.items.map(card).join("")}</div></section>`).join("");
+  results.innerHTML = v.groups.map((g) => `<section class="sec" aria-label="${esc(g.name)}"><div class="sec-head"><h2>${esc(g.name)}</h2><span class="count">${plural(g.items.length, g.row ? "piece" : "design")}</span></div><div class="grid${g.swipe ? " swipe" : ""}">${g.items.map(card).join("")}</div></section>`).join("");
   $("#status").textContent = v.q ? `${plural(v.shown.length, "design")} found.` : "";
 }
 
