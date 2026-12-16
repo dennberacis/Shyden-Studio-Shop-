@@ -176,12 +176,34 @@ main { padding-top: 6px; padding-bottom: 30px; }
 
 /* the big picture */
 #overlay { align-items: center; padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px)); }
-.viewer { position: relative; width: 100%; max-width: 480px; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; background: var(--bg); border-radius: 24px; box-shadow: 0 24px 70px rgba(0, 0, 0, .4); }
-.v-photo { position: relative; aspect-ratio: 1; max-height: 64vh; max-height: 64dvh; width: 100%; background: var(--soft); border-radius: 24px 24px 0 0; overflow: hidden; display: grid; place-items: center; }
+.viewer { position: relative; width: 100%; max-width: 560px; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; background: var(--bg); border-radius: 24px; box-shadow: 0 24px 70px rgba(0, 0, 0, .4); }
+.v-photo { position: relative; aspect-ratio: 3 / 4; max-height: 76vh; max-height: 76dvh; width: 100%; background: var(--soft); border-radius: 24px 24px 0 0; overflow: hidden; display: grid; place-items: center; }
 .v-photo img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .v-photo .nav { position: absolute; top: 50%; margin-top: -22px; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--surface); color: var(--ink); box-shadow: 0 2px 12px rgba(0, 0, 0, .25); }
 .nav.prev { left: 10px; } .nav.next { right: 10px; }
-.v-close { position: absolute; right: 10px; top: 10px; z-index: 3; background: var(--surface); box-shadow: 0 2px 12px rgba(0, 0, 0, .25); }
+@media (max-width: 600px) {
+  #overlay { padding: 0; align-items: stretch; }
+  .viewer { max-width: none; height: 100%; border-radius: 0; box-shadow: none; }
+  .v-photo { border-radius: 0; }
+  .v-info { padding-bottom: calc(26px + env(safe-area-inset-bottom, 0px)); }
+}
+.v-close, .v-expand { position: absolute; right: 10px; top: max(10px, env(safe-area-inset-top, 0px)); z-index: 3; background: var(--surface); box-shadow: 0 2px 12px rgba(0, 0, 0, .25); }
+.v-expand { right: auto; left: 10px; }
+.v-photo img { cursor: zoom-in; }
+.v-photo.on-video img { cursor: pointer; }
+.zoom { position: fixed; inset: 0; z-index: 70; background: #000; color: #fff; display: grid; }
+.zoom[hidden] { display: none; }
+.zoom-scroll { position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; display: grid; place-items: center; }
+.zoom-scroll img { width: 100%; height: 100%; object-fit: contain; display: block; cursor: zoom-in; user-select: none; -webkit-user-drag: none; }
+.zoom.zoomed .zoom-scroll { display: block; }
+.zoom.zoomed .zoom-scroll img { width: 200%; max-width: none; height: auto; max-height: none; cursor: zoom-out; }
+.zoom-x, .zoom-nav { position: absolute; z-index: 2; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .92); color: #1b1330; box-shadow: 0 2px 14px rgba(0, 0, 0, .5); padding: 0; cursor: pointer; }
+.zoom-x { right: max(12px, env(safe-area-inset-right, 0px)); top: max(12px, env(safe-area-inset-top, 0px)); width: 46px; height: 46px; }
+.zoom-nav[hidden] { display: none; }
+.zoom-nav { top: 50%; margin-top: -23px; width: 46px; height: 46px; }
+.zoom-nav.prev { left: max(10px, env(safe-area-inset-left, 0px)); } .zoom-nav.next { right: max(10px, env(safe-area-inset-right, 0px)); }
+.zoom.zoomed .zoom-nav, .zoom.zoomed .zoom-hint { display: none; }
+.zoom-hint { position: absolute; z-index: 2; left: 50%; bottom: max(16px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); margin: 0; padding: 6px 14px; border-radius: 999px; background: rgba(0, 0, 0, .6); color: #fff; font-size: 13px; font-weight: 700; white-space: nowrap; pointer-events: none; }
 .v-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
 .v-photo.playing .nav, .v-photo.playing .v-count, .v-photo.playing .v-out { display: none; }
 .v-link { display: grid; place-items: center; align-content: center; gap: 12px; padding: 24px; text-align: center; }
@@ -228,6 +250,7 @@ footer { padding: 6px 0 30px; text-align: center; font-size: 12.5px; color: var(
   </main>
   <footer class="wrap" id="foot"></footer>
 </div>
+<div class="zoom" id="zoom" hidden role="dialog" aria-modal="true" aria-label="Picture, full screen"><div class="zoom-scroll" id="zoom-scroll"><img id="zoom-img" alt=""></div><button type="button" class="zoom-nav prev" data-z="-1" aria-label="Previous picture"></button><button type="button" class="zoom-nav next" data-z="1" aria-label="Next picture"></button><button type="button" class="zoom-x" data-zx aria-label="Close the big picture"></button><p class="zoom-hint" id="zoom-hint">Tap the picture to zoom in</p></div>
 <div class="overlay" id="overlay" hidden><div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-labelledby="v-name"></div></div>
 
 <script src="config.js"></script>
@@ -467,12 +490,13 @@ const ICO = {
 };
 const state = { settings: { ...DEFAULTS }, products: new Map(), media: new Map(), clips: new Map(), shot: null, vplay: false, loaded: false, problem: "", view: "item", cat: "", q: "", open: "", pushed: false, sig: "" };
 let db = null, loadTimer = 0;
-const results = $("#results"), chips = $("#chips"), overlay = $("#overlay"), viewer = $("#viewer");
+const results = $("#results"), chips = $("#chips"), overlay = $("#overlay"), viewer = $("#viewer"), zoomEl = $("#zoom"), zoomImg = $("#zoom-img"), zoomBox = $("#zoom-scroll");
 
 /* ---------- start (called at the very end, once everything below exists) ---------- */
 function start() {
   if (!configured) { $("#app").innerHTML = setupNeededHtml("The collection"); return; }
   $("#dot").innerHTML = svg("yarn", 18); $("#si").innerHTML = ICO.search;
+  $(".zoom-nav.prev", zoomEl).innerHTML = ICO.left; $(".zoom-nav.next", zoomEl).innerHTML = ICO.right; $(".zoom-x", zoomEl).innerHTML = svg("x", 22);
   try { if (history.state && history.state.viewer) history.replaceState(null, "", location.href); } catch (e) {}
   applyHash();
   try { db = startFirebase(false).db; } catch (e) { state.problem = friendlyError(e); }
@@ -675,10 +699,11 @@ function showViewer(focusClose) {
       + tile(0, p.photo ? `<img src="${p.photo}" alt="">` : svg("yarn", 22), "Main photo")
       + (angles ? angles.map((a, k) => tile(k + 1, `<img src="${a}" alt="">`, `Angle ${k + 1} of ${angles.length}`)).join("") : Array.from({ length: slots }, () => '<span class="v-thumb sk" aria-hidden="true"></span>').join(""))
       + "</div>" : "";
-  const html = `<div class="v-photo${playing ? " playing" : ""}">${stage}
+  const expand = !playing && shotImg ? `<button type="button" class="icon-btn v-expand" data-zoom aria-label="Make the picture bigger"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button>` : "";
+  const html = `<div class="v-photo${playing ? " playing" : ""}${onVideo ? " on-video" : ""}">${stage}
       ${many ? `<button type="button" class="nav prev" data-nav="-1" aria-label="Previous design">${ICO.left}</button><button type="button" class="nav next" data-nav="1" aria-label="Next design">${ICO.right}</button><span class="v-count">${i + 1} / ${n}</span>` : ""}
       ${p.soldOut ? '<span class="pill bad v-out">Sold out</span>' : ""}
-      <button type="button" class="icon-btn v-close" data-close aria-label="Close">${svg("x", 20)}</button></div>${thumbs}
+      ${expand}<button type="button" class="icon-btn v-close" data-close aria-label="Close">${svg("x", 20)}</button></div>${thumbs}
     <div class="v-info"><p class="eyebrow">${esc(p.category)}</p><h2 id="v-name">${esc(p.name)}</h2><p class="v-price">${peso(p.price)}</p>${p.desc ? `<p class="v-desc">${esc(p.desc)}</p>` : ""}</div>`;
   const had = viewer.contains(document.activeElement) && document.activeElement.matches("[data-nav]") ? `[data-nav="${document.activeElement.dataset.nav}"]` : viewer.contains(document.activeElement) && document.activeElement.matches("[data-shot]") ? `[data-shot="${document.activeElement.dataset.shot}"]` : "";
   if (html !== lastViewerHtml || !viewer.firstChild) {      // nothing changed: leave a playing video alone
@@ -697,6 +722,7 @@ function step(d) {
 }
 function hideViewer() {
   const id = state.open;
+  zoomEl.hidden = true; zoomEl.classList.remove("zoomed"); zoomImg.removeAttribute("src"); overlay.inert = false;
   overlay.hidden = true; viewer.innerHTML = ""; lastViewerHtml = ""; state.open = ""; state.shot = null; state.vplay = false; $("#app").inert = false; document.body.style.overflow = "";
   const el = id && $(`[data-open="${CSS.escape(id)}"]`, results);
   if (el) { el.focus({ preventScroll: true }); const r = el.getBoundingClientRect(); if (r.bottom < 0 || r.top > window.innerHeight) el.scrollIntoView({ block: "center" }); }
@@ -707,14 +733,62 @@ function closeViewer() {
   hideViewer();
 }
 function syncViewer() { if (isOpen()) showViewer(false); }
-window.addEventListener("popstate", () => { if (isOpen()) { state.pushed = false; hideViewer(); } });   // the phone's Back button closes the picture
+/* ---------- the full screen picture: tap to zoom, scroll to look around ---------- */
+const zoomOpen = () => !zoomEl.hidden;
+let zoomList = [], zoomAt = 0, zoomPushed = false;
+function zoomShow() {
+  zoomEl.classList.remove("zoomed"); zoomImg.src = zoomList[zoomAt]; zoomImg.alt = (state.products.get(state.open) || {}).name || "";
+  const many = zoomList.length > 1; $$(".zoom-nav", zoomEl).forEach((b) => { b.hidden = !many; });
+  $("#zoom-hint").textContent = many ? `Tap the picture to zoom in · ${zoomAt + 1} of ${zoomList.length}` : "Tap the picture to zoom in";
+  zoomBox.scrollTo(0, 0);
+}
+function openZoom() {
+  const raw = state.products.get(state.open); if (!raw) return;
+  const m = state.media.get(state.open), angles = m && m.status === "ok" ? m.photos : [];
+  zoomList = (raw.photo ? [raw.photo] : []).concat(angles); if (!zoomList.length) return;
+  const at = state.shot > 0 ? state.shot - (raw.photo ? 0 : 1) : 0; zoomAt = Math.min(Math.max(at, 0), zoomList.length - 1);
+  try { history.pushState({ zoom: 1 }, "", location.href); zoomPushed = true; } catch (e) { zoomPushed = false; }
+  zoomShow(); zoomEl.hidden = false; overlay.inert = true; $(".zoom-x", zoomEl).focus();
+}
+function hideZoom() {
+  if (zoomEl.hidden) return;
+  zoomEl.hidden = true; zoomEl.classList.remove("zoomed"); zoomImg.removeAttribute("src"); overlay.inert = false;
+  const b = $("[data-zoom]", viewer); if (b) b.focus({ preventScroll: true });
+}
+function closeZoom() { if (zoomPushed) { zoomPushed = false; try { history.back(); return; } catch (e) {} } hideZoom(); }
+function zoomStep(d) { if (zoomList.length < 2) return; zoomAt = (zoomAt + d + zoomList.length) % zoomList.length; zoomShow(); }
+zoomEl.addEventListener("click", (e) => {
+  if (e.target.closest("[data-zx]")) { closeZoom(); return; }
+  const z = e.target.closest("[data-z]"); if (z) { zoomStep(Number(z.dataset.z)); return; }
+  if (e.target === zoomImg || e.target === zoomBox) {
+    const zoomed = zoomEl.classList.toggle("zoomed");
+    if (zoomed) {                                           // zoom in where the finger was
+      const r = zoomImg.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
+      zoomBox.scrollLeft = zoomImg.clientWidth * fx - zoomBox.clientWidth / 2; zoomBox.scrollTop = zoomImg.clientHeight * fy - zoomBox.clientHeight / 2;
+    }
+  }
+});
+let zx = 0, zy = 0;
+zoomEl.addEventListener("touchstart", (e) => { const t = e.changedTouches[0]; zx = t.clientX; zy = t.clientY; }, { passive: true });
+zoomEl.addEventListener("touchend", (e) => {
+  if (zoomEl.classList.contains("zoomed")) return;
+  const t = e.changedTouches[0], dx = t.clientX - zx, dy = t.clientY - zy;
+  if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.6) zoomStep(dx < 0 ? 1 : -1);
+}, { passive: true });
+window.addEventListener("popstate", () => {
+  if (zoomOpen()) { zoomPushed = false; hideZoom(); return; }          // Back closes the big picture first, then the viewer
+  if (isOpen()) { state.pushed = false; hideViewer(); }
+});   // the phone's Back button closes the picture
 overlay.addEventListener("click", (e) => {
   if (e.target === overlay || e.target.closest("[data-close]")) { closeViewer(); return; }
   const nav = e.target.closest("[data-nav]"); if (nav) { step(Number(nav.dataset.nav)); return; }
+  if (e.target.closest("[data-zoom]")) { openZoom(); return; }
+  if (e.target.matches(".v-photo > img")) { if (state.shot === -1) { const pb = $("[data-play]", viewer); if (pb) pb.click(); } else openZoom(); return; }   // a tap on the photo makes it big; on the video's poster it plays
   if (e.target.closest("[data-play]")) { state.vplay = true; showViewer(false); const vf = $("video.v-frame", viewer); if (vf) vf.focus({ preventScroll: true }); return; }
   const shot = e.target.closest("[data-shot]"); if (shot) { state.shot = Number(shot.dataset.shot); state.vplay = state.shot === -1; showViewer(false); }
 });
 document.addEventListener("keydown", (e) => {
+  if (zoomOpen()) { if (e.key === "Escape") closeZoom(); else if (e.key === "ArrowLeft") zoomStep(-1); else if (e.key === "ArrowRight") zoomStep(1); return; }
   if (!isOpen()) return;
   if (e.key === "Escape") closeViewer(); else if (e.key === "ArrowLeft") step(-1); else if (e.key === "ArrowRight") step(1);
 });
