@@ -175,6 +175,11 @@ main { padding-top: 16px; display: grid; gap: 14px; }
 .sect { display: grid; gap: 12px; padding: 16px; }
 .sect h2 { font-family: var(--display); font-size: 20px; }
 .linkbox { padding: 10px 12px; border-radius: 10px; background: var(--soft); font-weight: 700; overflow-wrap: anywhere; color: var(--accent-text); }
+.angles { display: flex; flex-wrap: wrap; gap: 9px; }
+.angle { position: relative; width: 74px; height: 74px; border-radius: 14px; overflow: hidden; background: var(--soft); }
+.angle img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.angle-x { position: absolute; right: 4px; top: 4px; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: var(--surface); color: var(--ink); box-shadow: 0 1px 6px rgba(0, 0, 0, .3); }
+.angle.add { display: grid; place-items: center; align-content: center; gap: 2px; border: 2px dashed var(--line); background: transparent; color: var(--accent-text); font-size: 12px; font-weight: 800; }
 </style>
 </head>
 <body>
@@ -226,6 +231,7 @@ const ICON = {
   check: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>',
   copy: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>',
   chat: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.800 7L4 20l1.100-3.800A8 8 0 1 1 20 12z"/></svg>',
+  play: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.500v13a1 1 0 0 0 1.500.860l10.500-6.500a1 1 0 0 0 0-1.720L9.500 4.640A1 1 0 0 0 8 5.500z"/></svg>',
   photo: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.800"/><path d="M21 16l-5-5-9 9"/></svg>',
   down: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>',
   bell: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.500 2h-15L6 17z"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>',
@@ -346,8 +352,30 @@ function cleanProduct(raw) {
   const r = raw && typeof raw === "object" ? raw : {};
   return {
     name: text(r.name, 80), price: num(r.price), category: text(r.category, 40) || "Others", desc: text(r.desc, 240),
-    designRow: text(r.designRow, 40), photo: safeImg(r.photo), soldOut: r.soldOut === true, hidden: r.hidden === true, createdAt: millis(r.createdAt)
+    designRow: text(r.designRow, 40), photo: safeImg(r.photo), soldOut: r.soldOut === true, hidden: r.hidden === true, createdAt: millis(r.createdAt),
+    video: text(r.video, 300), angles: whole(r.angles, MAX_ANGLES), updatedAt: millis(r.updatedAt)
   };
+}
+/* The extra photos (angles) of one product live in their own small document, settings/media_<product id>, so the list of designs stays light.
+   Nobody but the shop owner can write it, and every picture still has to be a plain embedded image. */
+const MAX_ANGLES = 4;
+const mediaPath = (id) => `settings/media_${id}`;
+const cleanMedia = (raw) => ((raw && Array.isArray(raw.photos) ? raw.photos : []).slice(0, MAX_ANGLES).map(safeImg).filter(Boolean));
+/* The video of a product. One of: a YouTube link (plays inside the page), a video file kept next to the pages (plays inside the page),
+   or any other https link (opens in a new tab). Anything else, javascript: and http: links included, is no video at all. */
+function videoOf(raw) {
+  const s = String(raw == null ? "" : raw).trim();
+  if (!s || s.length > 300) return null;
+  if (/^[A-Za-z0-9_][A-Za-z0-9_ .-]{0,80}\.(mp4|webm|mov|m4v)$/i.test(s)) return { kind: "file", src: s };
+  let u = null;
+  try { u = new URL(/^[a-z][a-z0-9+.-]*:/i.test(s) ? s : `https://${s}`); } catch (e) { return null; }
+  if (u.protocol !== "https:" || !u.hostname.includes(".") || u.username || u.password) return null;
+  const host = u.hostname.toLowerCase().replace(/^(www|m|music)\./, ""), seg = u.pathname.split("/").filter(Boolean);
+  if (host === "youtu.be" || host === "youtube.com" || host === "youtube-nocookie.com") {
+    const id = host === "youtu.be" ? seg[0] : seg[0] === "watch" ? u.searchParams.get("v") : ["shorts", "embed", "live", "v"].includes(seg[0]) ? seg[1] : "";
+    return /^[\w-]{11}$/.test(id || "") ? { kind: "yt", id } : null;
+  }
+  return { kind: "link", href: u.href, host };
 }
 function cleanOrder(raw) {
   const r = raw && typeof raw === "object" ? raw : {};
@@ -691,7 +719,7 @@ function renderProducts(main) {
     ${!state.loaded.products ? '<div style="padding:40px 0"><div class="spin" role="status" aria-label="Loading"></div></div>' : list.length ? `<div class="rows">${list.map((p) => `<article class="card prow${p.hidden || p.soldOut ? " dim" : ""}" data-pid="${esc(p.id)}">
       <div class="thumb">${p.photo ? `<img src="${p.photo}" alt="">` : `<div class="photo-ph">${svg("yarn", 28)}</div>`}</div>
       <div class="meta"><div style="display:flex;justify-content:space-between;gap:10px"><b>${esc(p.name)}</b><b>${peso(p.price)}</b></div>
-        <div class="small muted">${esc(p.category)}${p.hidden ? " · hidden from customers" : ""}</div>
+        <div class="small muted">${esc(p.category)}${p.designRow ? ` · row ${esc(p.designRow)}` : ""}${p.angles ? ` · ${plural(p.angles, "angle photo")}` : ""}${p.video ? " · video" : ""}${p.hidden ? " · hidden from customers" : ""}</div>
         <div class="tog"><label class="check"><input type="checkbox" data-flag="soldOut"${p.soldOut ? " checked" : ""}> Sold out</label><label class="check"><input type="checkbox" data-flag="hidden"${p.hidden ? " checked" : ""}> Hide</label>
           <button type="button" class="btn ghost sm" data-edit="${esc(p.id)}">Edit</button></div></div></article>`).join("")}</div>`
       : `<div class="empty"><h3>No products yet</h3><p>Add your first piece, or copy your items from the Cozy Counter app so you don't type them again.</p></div>`}`;
@@ -710,13 +738,14 @@ document.addEventListener("change", async (e) => {
   }
   if (e.target.id === "backup-file") importBackup(e.target.files[0], e.target);
   if (e.target.id === "p-photo") pickPhoto(e.target);
+  if (e.target.id === "p-angle") pickAngles(e.target);
 });
 
-let editPhoto = "";
+let editPhoto = "", editAngles = [], anglesDirty = false, anglesState = "ready";   // ready, loading, or failed (then the other photos are left as they are)
 function openProduct(id) {
-  const p = id ? state.products.get(id) : { name: "", price: "", category: "", designRow: "", desc: "", photo: "", soldOut: false, hidden: false };
+  const p = id ? state.products.get(id) : { name: "", price: "", category: "", designRow: "", desc: "", photo: "", video: "", angles: 0, soldOut: false, hidden: false };
   if (!p) return;
-  editPhoto = p.photo;
+  editPhoto = p.photo; editAngles = []; anglesDirty = false; anglesState = id && p.angles ? "loading" : "ready";
   const cats = [...new Set([...state.products.values()].map((x) => x.category))];
   const rowNames = [...new Set([...state.products.values()].map((x) => x.designRow).filter(Boolean))].sort((a, b) => a.localeCompare(b));
   openSheet(`<div class="sheet-head"><h2>${id ? "Edit product" : "New product"}</h2><button type="button" class="icon-btn" data-close aria-label="Close">${svg("x", 20)}</button></div>
@@ -724,10 +753,14 @@ function openProduct(id) {
       <div class="field"><span class="lbl">Photo</span><div class="row2"><div class="thumb" id="p-thumb" style="width:96px;height:96px;border-radius:14px;overflow:hidden;background:var(--soft)"></div>
         <div style="display:grid;gap:8px"><button type="button" class="btn soft sm" id="p-pick">${svg("photo", 18)} Choose photo</button><button type="button" class="btn ghost sm" id="p-clear">Remove photo</button></div></div>
         <input type="file" id="p-photo" accept="image/*" hidden></div>
+      <div class="field"><span class="lbl">More photos: angles (optional, up to ${MAX_ANGLES})</span><div class="angles" id="p-angles"></div>
+        <input type="file" id="p-angle" accept="image/*" multiple hidden><span class="hint">Side, back, close-up. Customers see these as small pictures when they tap the design.</span></div>
       <div class="field"><label for="p-name">Name</label><input type="text" id="p-name" maxlength="80" required value="${esc(p.name)}" placeholder="Frog keychain"></div>
       <div class="two keep"><div class="field"><label for="p-price">Price (₱)</label><input type="number" id="p-price" min="1" step="1" inputmode="decimal" required value="${p.price || ""}"></div>
         <div class="field"><label for="p-cat">Category</label><input type="text" id="p-cat" list="cats" maxlength="40" value="${esc(p.category === "Others" && !id ? "" : p.category)}" placeholder="Keychains"><datalist id="cats">${cats.map((c) => `<option value="${esc(c)}">`).join("")}</datalist></div></div>
       <div class="field"><label for="p-row">Design row (optional)</label><input type="text" id="p-row" list="rownames" maxlength="40" value="${esc(p.designRow)}" placeholder="Mushroom"><datalist id="rownames">${rowNames.map((c) => `<option value="${esc(c)}">`).join("")}</datalist><span class="hint">On the Collection page's "Custom design" view, pieces with the same row name sit together in one row you can swipe. Leave it empty to use the first words of the name.</span></div>
+      <div class="field"><label for="p-video">Video (optional, 1 per product)</label><input type="text" id="p-video" inputmode="url" autocapitalize="off" maxlength="300" value="${esc(p.video)}" placeholder="YouTube link, or mushroom.mp4"><span class="hint" id="p-video-note" aria-live="polite"></span>
+        <span class="hint">Paste a YouTube link (set the video to Unlisted), or any other https link like Facebook, which opens when tapped. Or upload a short .mp4 to your shyden-shop repository and type its file name here.</span></div>
       <div class="field"><label for="p-desc">Short description (optional)</label><textarea id="p-desc" maxlength="240" rows="3">${esc(p.desc)}</textarea></div>
       <label class="check"><input type="checkbox" id="p-out"${p.soldOut ? " checked" : ""}> Sold out</label>
       <label class="check"><input type="checkbox" id="p-hide"${p.hidden ? " checked" : ""}> Hide from customers</label>
@@ -735,10 +768,17 @@ function openProduct(id) {
       <button type="submit" class="btn primary block" id="p-save">Save product</button>
       ${id ? '<button type="button" class="btn danger block" id="p-del">Delete product</button>' : ""}
     </form>`);
-  drawThumb();
+  drawThumb(); drawAngles(); videoNote();
+  if (id && p.angles) db.doc(mediaPath(id)).get().then((snap) => { editAngles = snap.exists ? cleanMedia(snap.data()) : []; anglesState = "ready"; drawAngles(); },
+    () => { anglesState = "failed"; drawAngles(); });
+  $("#p-video").addEventListener("input", videoNote);
+  $("#p-angles").addEventListener("click", (ev) => {
+    if (ev.target.closest("#p-add-angle")) { $("#p-angle").click(); return; }
+    const rm = ev.target.closest("[data-rm]"); if (rm) { editAngles.splice(Number(rm.dataset.rm), 1); anglesDirty = true; drawAngles(); }
+  });
   $("#p-pick").onclick = () => $("#p-photo").click();
   $("#p-clear").onclick = () => { editPhoto = ""; drawThumb(); };
-  $("#p-del") && ($("#p-del").onclick = (ev) => confirmTap(ev.currentTarget, "Tap again to delete", async () => { try { await db.doc(`products/${id}`).delete(); closeSheet(); toast("Product deleted", 2000); } catch (err) { toast(friendlyError(err), 4000); } }));
+  $("#p-del") && ($("#p-del").onclick = (ev) => confirmTap(ev.currentTarget, "Tap again to delete", async () => { try { await db.doc(`products/${id}`).delete(); db.doc(mediaPath(id)).delete().catch(() => {}); closeSheet(); toast("Product deleted", 2000); } catch (err) { toast(friendlyError(err), 4000); } }));
   $("#p-form").addEventListener("submit", saveProduct);
 }
 const drawThumb = () => { const t = $("#p-thumb"); if (t) t.innerHTML = editPhoto ? `<img src="${editPhoto}" alt="" style="width:100%;height:100%;object-fit:cover;display:block">` : `<div class="photo-ph">${svg("yarn", 32)}</div>`; };
@@ -746,6 +786,32 @@ async function shrink(file) {
   let url = await resizeFile(file, 520, 0.72);
   if (url.length > 180000) url = await resizeFile(file, 400, 0.6);
   return url;
+}
+function drawAngles() {
+  const box = $("#p-angles"); if (!box) return;
+  if (anglesState === "loading") { box.innerHTML = '<span class="small muted">Loading the other photos…</span>'; return; }
+  if (anglesState === "failed") { box.innerHTML = '<span class="small" style="color:var(--bad)">The other photos could not load, so they will be left as they are.</span>'; return; }
+  box.innerHTML = editAngles.map((a, k) => `<div class="angle"><img src="${a}" alt="Angle ${k + 1}"><button type="button" class="angle-x" data-rm="${k}" aria-label="Remove angle ${k + 1}">${svg("x", 14)}</button></div>`).join("")
+    + (editAngles.length < MAX_ANGLES ? `<button type="button" class="angle add" id="p-add-angle" aria-label="Add a photo">${svg("plus", 22)}<span>Add</span></button>` : "");
+}
+function videoNote() {
+  const el = $("#p-video-note"), raw = $("#p-video").value.trim(); if (!el) return;
+  const v = videoOf(raw);
+  el.style.color = raw && !v ? "var(--bad)" : "";
+  el.textContent = !raw ? "" : !v ? "That doesn't look like a video link. Use a YouTube link, an https link, or a file name ending in .mp4."
+    : v.kind === "yt" ? "YouTube video: it plays inside your shop." : v.kind === "file" ? `File ${v.src}: it must be uploaded to your shyden-shop repository next to collections.html.` : `Link to ${v.host}: customers tap to watch it there.`;
+}
+async function pickAngles(input) {
+  const files = [...input.files]; input.value = ""; if (!files.length) return;
+  let added = 0;
+  for (const file of files) {
+    if (editAngles.length >= MAX_ANGLES) { toast(`Up to ${MAX_ANGLES} angle photos.`, 3000); break; }
+    try {
+      const url = await shrink(file);
+      if (editAngles.reduce((n, a) => n + a.length, 0) + url.length > 800000) { toast("Too much picture data for one product. Remove a photo first.", 4500); break; }
+      editAngles.push(url); added++; anglesDirty = true; drawAngles();
+    } catch (err) { toast(friendlyError(err), 4000); break; }
+  }
 }
 async function pickPhoto(input) {
   const file = input.files[0]; input.value = ""; if (!file) return;
@@ -757,11 +823,18 @@ async function saveProduct(e) {
   const name = text($("#p-name").value, 80), price = num($("#p-price").value);
   if (!name) { err.textContent = "Enter a name."; err.hidden = false; return; }
   if (!price) { err.textContent = "Enter a price."; err.hidden = false; return; }
-  const data = { name, price, category: text($("#p-cat").value, 40) || "Others", designRow: text($("#p-row").value, 40), desc: text($("#p-desc").value, 240), photo: editPhoto, soldOut: $("#p-out").checked, hidden: $("#p-hide").checked, updatedAt: Date.now() };
+  const video = text($("#p-video").value, 300);
+  if (video && !videoOf(video)) { err.textContent = "That video link doesn't look right. Use a YouTube link, an https link, or a file name ending in .mp4."; err.hidden = false; return; }
+  if (anglesState === "loading") { err.textContent = "The other photos are still loading. Wait a moment and try again."; err.hidden = false; return; }
+  const data = { name, price, category: text($("#p-cat").value, 40) || "Others", designRow: text($("#p-row").value, 40), desc: text($("#p-desc").value, 240), photo: editPhoto, video, soldOut: $("#p-out").checked, hidden: $("#p-hide").checked, updatedAt: Date.now() };
   err.hidden = true; btn.disabled = true; btn.textContent = "Saving…";
   try {
-    if (id) await db.doc(`products/${id}`).update(data);
-    else await db.collection("products").doc().set({ ...data, createdAt: Date.now() });
+    const ref = id ? db.doc(`products/${id}`) : db.collection("products").doc();
+    if (anglesDirty) {      // the other photos are only written when you changed them
+      if (editAngles.length) await db.doc(mediaPath(ref.id)).set({ photos: editAngles, updatedAt: Date.now() }); else await db.doc(mediaPath(ref.id)).delete();
+      data.angles = editAngles.length;
+    }
+    if (id) await ref.update(data); else await ref.set({ ...data, angles: data.angles || 0, createdAt: Date.now() });
     closeSheet(); toast("Saved", 1800);
   } catch (ex) { err.textContent = friendlyError(ex); err.hidden = false; btn.disabled = false; btn.textContent = "Save product"; }
 }
