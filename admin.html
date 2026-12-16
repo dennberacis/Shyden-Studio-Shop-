@@ -175,6 +175,12 @@ main { padding-top: 16px; display: grid; gap: 14px; }
 .sect { display: grid; gap: 12px; padding: 16px; }
 .sect h2 { font-family: var(--display); font-size: 20px; }
 .linkbox { padding: 10px 12px; border-radius: 10px; background: var(--soft); font-weight: 700; overflow-wrap: anywhere; color: var(--accent-text); }
+.clip { display: flex; gap: 14px; align-items: flex-start; padding: 12px; border: 1.5px solid var(--line); border-radius: 16px; background: var(--surface); }
+.clip video, .clip canvas { flex: none; width: 96px; max-height: 170px; border-radius: 12px; background: #000; object-fit: contain; }
+.clip-info { display: grid; gap: 8px; min-width: 0; flex: 1; }
+.clip .btn { min-height: 40px; padding: 0 14px; font-size: 14px; }
+.clipbar { height: 8px; border-radius: 99px; background: var(--soft); overflow: hidden; }
+.clipbar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .25s linear; }
 .angles { display: flex; flex-wrap: wrap; gap: 9px; }
 .angle { position: relative; width: 74px; height: 74px; border-radius: 14px; overflow: hidden; background: var(--soft); }
 .angle img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -353,12 +359,23 @@ function cleanProduct(raw) {
   return {
     name: text(r.name, 80), price: num(r.price), category: text(r.category, 40) || "Others", desc: text(r.desc, 240),
     designRow: text(r.designRow, 40), photo: safeImg(r.photo), soldOut: r.soldOut === true, hidden: r.hidden === true, createdAt: millis(r.createdAt),
-    video: text(r.video, 300), angles: whole(r.angles, MAX_ANGLES), updatedAt: millis(r.updatedAt)
+    video: text(r.video, 300), angles: whole(r.angles, MAX_ANGLES), clip: whole(r.clip, MAX_CLIP_PARTS), clipType: CLIP_TYPES.includes(r.clipType) ? r.clipType : "", updatedAt: millis(r.updatedAt)
   };
 }
 /* The extra photos (angles) of one product live in their own small document, settings/media_<product id>, so the list of designs stays light.
    Nobody but the shop owner can write it, and every picture still has to be a plain embedded image. */
 const MAX_ANGLES = 4;
+/* A video picked from the phone's album is shrunk to a small clip and kept as text in a few small documents,
+   settings/media_<product id>_v0, _v1 ...  (one document can hold only 1 MB). The product only remembers how many parts there are. */
+const MAX_CLIP_PARTS = 6, CLIP_PART = 700000, CLIP_TYPES = ["video/mp4", "video/webm"];
+const clipPath = (id, k) => `settings/media_${id}_v${k}`;
+function clipBlob(parts, type) {      // parts: the text of each document, in order. Anything odd throws.
+  if (!CLIP_TYPES.includes(type) || !parts.length || parts.length > MAX_CLIP_PARTS) throw new Error("bad clip");
+  const bin = parts.map((t) => { if (typeof t !== "string" || t.length > CLIP_PART || !/^[A-Za-z0-9+/]*={0,2}$/.test(t)) throw new Error("bad clip"); return atob(t); });
+  const bytes = new Uint8Array(bin.reduce((n, b) => n + b.length, 0)); let at = 0;
+  for (const b of bin) for (let i = 0; i < b.length; i++) bytes[at++] = b.charCodeAt(i);
+  return new Blob([bytes], { type });
+}
 const mediaPath = (id) => `settings/media_${id}`;
 const cleanMedia = (raw) => ((raw && Array.isArray(raw.photos) ? raw.photos : []).slice(0, MAX_ANGLES).map(safeImg).filter(Boolean));
 /* The video of a product. One of: a YouTube link (plays inside the page), a video file kept next to the pages (plays inside the page),
@@ -719,7 +736,7 @@ function renderProducts(main) {
     ${!state.loaded.products ? '<div style="padding:40px 0"><div class="spin" role="status" aria-label="Loading"></div></div>' : list.length ? `<div class="rows">${list.map((p) => `<article class="card prow${p.hidden || p.soldOut ? " dim" : ""}" data-pid="${esc(p.id)}">
       <div class="thumb">${p.photo ? `<img src="${p.photo}" alt="">` : `<div class="photo-ph">${svg("yarn", 28)}</div>`}</div>
       <div class="meta"><div style="display:flex;justify-content:space-between;gap:10px"><b>${esc(p.name)}</b><b>${peso(p.price)}</b></div>
-        <div class="small muted">${esc(p.category)}${p.designRow ? ` · row ${esc(p.designRow)}` : ""}${p.angles ? ` · ${plural(p.angles, "angle photo")}` : ""}${p.video ? " · video" : ""}${p.hidden ? " · hidden from customers" : ""}</div>
+        <div class="small muted">${esc(p.category)}${p.designRow ? ` · row ${esc(p.designRow)}` : ""}${p.angles ? ` · ${plural(p.angles, "angle photo")}` : ""}${p.video || p.clip ? " · video" : ""}${p.hidden ? " · hidden from customers" : ""}</div>
         <div class="tog"><label class="check"><input type="checkbox" data-flag="soldOut"${p.soldOut ? " checked" : ""}> Sold out</label><label class="check"><input type="checkbox" data-flag="hidden"${p.hidden ? " checked" : ""}> Hide</label>
           <button type="button" class="btn ghost sm" data-edit="${esc(p.id)}">Edit</button></div></div></article>`).join("")}</div>`
       : `<div class="empty"><h3>No products yet</h3><p>Add your first piece, or copy your items from the Cozy Counter app so you don't type them again.</p></div>`}`;
@@ -739,13 +756,16 @@ document.addEventListener("change", async (e) => {
   if (e.target.id === "backup-file") importBackup(e.target.files[0], e.target);
   if (e.target.id === "p-photo") pickPhoto(e.target);
   if (e.target.id === "p-angle") pickAngles(e.target);
+  if (e.target.id === "p-clipfile") pickClip(e.target);
 });
 
+let clip = { mode: "none" };   // none, keep (the saved one), new (just shrunk), busy (shrinking now), failed, removed
 let editPhoto = "", editAngles = [], anglesDirty = false, anglesState = "ready";   // ready, loading, or failed (then the other photos are left as they are)
 function openProduct(id) {
-  const p = id ? state.products.get(id) : { name: "", price: "", category: "", designRow: "", desc: "", photo: "", video: "", angles: 0, soldOut: false, hidden: false };
+  const p = id ? state.products.get(id) : { name: "", price: "", category: "", designRow: "", desc: "", photo: "", video: "", angles: 0, clip: 0, clipType: "", soldOut: false, hidden: false };
   if (!p) return;
   editPhoto = p.photo; editAngles = []; anglesDirty = false; anglesState = id && p.angles ? "loading" : "ready";
+  stopClip(); clip = id && p.clip && p.clipType ? { mode: "keep", parts: p.clip, type: p.clipType } : { mode: "none" };
   const cats = [...new Set([...state.products.values()].map((x) => x.category))];
   const rowNames = [...new Set([...state.products.values()].map((x) => x.designRow).filter(Boolean))].sort((a, b) => a.localeCompare(b));
   openSheet(`<div class="sheet-head"><h2>${id ? "Edit product" : "New product"}</h2><button type="button" class="icon-btn" data-close aria-label="Close">${svg("x", 20)}</button></div>
@@ -759,8 +779,10 @@ function openProduct(id) {
       <div class="two keep"><div class="field"><label for="p-price">Price (₱)</label><input type="number" id="p-price" min="1" step="1" inputmode="decimal" required value="${p.price || ""}"></div>
         <div class="field"><label for="p-cat">Category</label><input type="text" id="p-cat" list="cats" maxlength="40" value="${esc(p.category === "Others" && !id ? "" : p.category)}" placeholder="Keychains"><datalist id="cats">${cats.map((c) => `<option value="${esc(c)}">`).join("")}</datalist></div></div>
       <div class="field"><label for="p-row">Design row (optional)</label><input type="text" id="p-row" list="rownames" maxlength="40" value="${esc(p.designRow)}" placeholder="Mushroom"><datalist id="rownames">${rowNames.map((c) => `<option value="${esc(c)}">`).join("")}</datalist><span class="hint">On the Collection page's "Custom design" view, pieces with the same row name sit together in one row you can swipe. Leave it empty to use the first words of the name.</span></div>
-      <div class="field"><label for="p-video">Video (optional, 1 per product)</label><input type="text" id="p-video" inputmode="url" autocapitalize="off" maxlength="300" value="${esc(p.video)}" placeholder="YouTube link, or mushroom.mp4"><span class="hint" id="p-video-note" aria-live="polite"></span>
-        <span class="hint">Paste a YouTube link (set the video to Unlisted), or any other https link like Facebook, which opens when tapped. Or upload a short .mp4 to your shyden-shop repository and type its file name here.</span></div>
+      <div class="field"><span class="lbl">Video from your album (optional, 1 per product)</span><div id="p-clip" aria-live="polite"></div>
+        <input type="file" id="p-clipfile" accept="video/*" hidden><span class="hint">Pick a video up to 30 seconds. It is shrunk to a small size so it fits your free shop storage, and the shrinking takes about as long as the video. Keep this screen open until it says ready.</span></div>
+      <div class="field"><label for="p-video">Or use a video link (optional)</label><input type="text" id="p-video" inputmode="url" autocapitalize="off" maxlength="300" value="${esc(p.video)}" placeholder="YouTube or Facebook link"><span class="hint" id="p-video-note" aria-live="polite"></span>
+        <span class="hint">A YouTube link plays inside your shop (set the video to Unlisted). Any other https link, like Facebook, opens when customers tap it.</span></div>
       <div class="field"><label for="p-desc">Short description (optional)</label><textarea id="p-desc" maxlength="240" rows="3">${esc(p.desc)}</textarea></div>
       <label class="check"><input type="checkbox" id="p-out"${p.soldOut ? " checked" : ""}> Sold out</label>
       <label class="check"><input type="checkbox" id="p-hide"${p.hidden ? " checked" : ""}> Hide from customers</label>
@@ -768,17 +790,24 @@ function openProduct(id) {
       <button type="submit" class="btn primary block" id="p-save">Save product</button>
       ${id ? '<button type="button" class="btn danger block" id="p-del">Delete product</button>' : ""}
     </form>`);
-  drawThumb(); drawAngles(); videoNote();
+  drawThumb(); drawAngles(); drawClip(); videoNote();
   if (id && p.angles) db.doc(mediaPath(id)).get().then((snap) => { editAngles = snap.exists ? cleanMedia(snap.data()) : []; anglesState = "ready"; drawAngles(); },
     () => { anglesState = "failed"; drawAngles(); });
   $("#p-video").addEventListener("input", videoNote);
+  $("#p-clip").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-clip]"); if (!b) return;
+    if (b.dataset.clip === "pick") $("#p-clipfile").click();
+    else if (b.dataset.clip === "remove") { stopClip(); clip = { mode: "removed" }; drawClip(); videoNote(); }
+    else if (b.dataset.clip === "cancel") { stopClip(); clip = { mode: "none" }; drawClip(); }
+    else if (b.dataset.clip === "tap" && clipRun && clipRun.tap) clipRun.tap();
+  });
   $("#p-angles").addEventListener("click", (ev) => {
     if (ev.target.closest("#p-add-angle")) { $("#p-angle").click(); return; }
     const rm = ev.target.closest("[data-rm]"); if (rm) { editAngles.splice(Number(rm.dataset.rm), 1); anglesDirty = true; drawAngles(); }
   });
   $("#p-pick").onclick = () => $("#p-photo").click();
   $("#p-clear").onclick = () => { editPhoto = ""; drawThumb(); };
-  $("#p-del") && ($("#p-del").onclick = (ev) => confirmTap(ev.currentTarget, "Tap again to delete", async () => { try { await db.doc(`products/${id}`).delete(); db.doc(mediaPath(id)).delete().catch(() => {}); closeSheet(); toast("Product deleted", 2000); } catch (err) { toast(friendlyError(err), 4000); } }));
+  $("#p-del") && ($("#p-del").onclick = (ev) => confirmTap(ev.currentTarget, "Tap again to delete", async () => { try { await db.doc(`products/${id}`).delete(); db.doc(mediaPath(id)).delete().catch(() => {}); for (let k = 0; k < (state.products.get(id) || {}).clip; k++) db.doc(clipPath(id, k)).delete().catch(() => {}); closeSheet(); toast("Product deleted", 2000); } catch (err) { toast(friendlyError(err), 4000); } }));
   $("#p-form").addEventListener("submit", saveProduct);
 }
 const drawThumb = () => { const t = $("#p-thumb"); if (t) t.innerHTML = editPhoto ? `<img src="${editPhoto}" alt="" style="width:100%;height:100%;object-fit:cover;display:block">` : `<div class="photo-ph">${svg("yarn", 32)}</div>`; };
@@ -786,6 +815,85 @@ async function shrink(file) {
   let url = await resizeFile(file, 520, 0.72);
   if (url.length > 180000) url = await resizeFile(file, 400, 0.6);
   return url;
+}
+/* ---------- a video from the album, shrunk to a small clip ----------
+   The video is played (unheard) into a small canvas and filmed again by the browser at a low bit rate, so it fits the free storage. */
+const CLIP_SECONDS = 30, CLIP_TARGET_BYTES = 2400000, CLIP_SIDE = 640;
+let clipRun = null;
+const clipOk = () => typeof MediaRecorder !== "undefined" && typeof HTMLCanvasElement !== "undefined" && !!HTMLCanvasElement.prototype.captureStream;
+function clipMime() { for (const m of ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"]) { try { if (MediaRecorder.isTypeSupported(m)) return m; } catch (e) { /* next */ } } return ""; }
+function blobToBase64(blob) { return new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = () => no(r.error); r.readAsDataURL(blob); }); }
+function stopClip() { if (clipRun) { clipRun.abort(); clipRun = null; } }
+function shrinkVideo(file, ui) {
+  return new Promise((resolve, reject) => {
+    const src = URL.createObjectURL(file), v = document.createElement("video");
+    let rec = null, actx = null, timer = 0, watchdog = 0, over = false;
+    const end = () => { over = true; clearInterval(watchdog); clearInterval(timer); try { v.pause(); } catch (e) { /* gone */ } if (actx) actx.close().catch(() => {}); v.removeAttribute("src"); v.load(); URL.revokeObjectURL(src); };
+    const fail = (msg) => { if (over) return; end(); if (rec && rec.state !== "inactive") { rec.onstop = null; try { rec.stop(); } catch (e) { /* done */ } } reject(new Error(msg)); };
+    clipRun = { abort: () => { if (!over) { end(); if (rec && rec.state !== "inactive") { rec.onstop = null; try { rec.stop(); } catch (e) { /* done */ } } reject(new Error("cancelled")); } }, tap: null };
+    v.playsInline = true; v.setAttribute("playsinline", ""); v.preload = "auto"; v.src = src;
+    v.onerror = () => fail("This video can't be read in this browser. Try another one, or use a link instead.");
+    v.onloadedmetadata = () => {
+      const secs = Math.min(v.duration, CLIP_SECONDS);
+      if (!isFinite(secs) || secs < 0.5 || !v.videoWidth) { fail("This video can't be read in this browser. Try another one, or use a link instead."); return; }
+      const k = Math.min(1, CLIP_SIDE / Math.max(v.videoWidth, v.videoHeight)), w = Math.max(2, Math.round(v.videoWidth * k / 2) * 2), h = Math.max(2, Math.round(v.videoHeight * k / 2) * 2);
+      const cv = ui.canvas; cv.width = w; cv.height = h; const g = cv.getContext("2d");
+      const stream = cv.captureStream(24);
+      try { actx = new (window.AudioContext || window.webkitAudioContext)(); const s = actx.createMediaElementSource(v), d = actx.createMediaStreamDestination(); s.connect(d); d.stream.getAudioTracks().forEach((t) => stream.addTrack(t)); } catch (e) { actx = null; }
+      const mime = clipMime(), vbps = Math.max(250000, Math.min(900000, Math.floor(CLIP_TARGET_BYTES * 8 / secs) - 48000)), chunks = [];
+      try { rec = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), videoBitsPerSecond: vbps, audioBitsPerSecond: 48000 }); } catch (e) { fail("This browser can't shrink videos. Use a video link instead."); return; }
+      rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+      rec.onerror = () => fail("The video could not be shrunk. Try another one, or use a link instead.");
+      rec.onstop = () => {
+        if (over) return; end();
+        const type = /mp4/.test(rec.mimeType || mime) ? "video/mp4" : "video/webm", blob = new Blob(chunks, { type });
+        if (!blob.size) { reject(new Error("The video could not be shrunk. Try another one, or use a link instead.")); return; }
+        if (blob.size > CLIP_TARGET_BYTES * 1.25) { reject(new Error("This video is still too big after shrinking. Pick a shorter one.")); return; }
+        resolve({ blob, type, secs });
+      };
+      let last = 0, lastAt = Date.now();
+      const draw = () => {
+        if (over) return;
+        g.drawImage(v, 0, 0, w, h);
+        const t = Math.min(v.currentTime, secs); ui.progress(t / secs);
+        if (t > last) { last = t; lastAt = Date.now(); }
+        if (v.ended || v.currentTime >= secs) { clearInterval(timer); setTimeout(() => { if (!over && rec.state !== "inactive") { try { rec.requestData(); } catch (e) { /* ok */ } rec.stop(); } }, 350); }
+      };
+      watchdog = setInterval(() => { if (Date.now() - lastAt > 20000) fail("The shrinking stopped. Keep this screen open and try again."); }, 2000);
+      const go = async () => { try { if (actx && actx.state === "suspended") await actx.resume(); await v.play(); ui.tapNeeded(false); rec.start(500); draw(); timer = setInterval(draw, 40); return true; } catch (e) { return false; } };
+      go().then((ok) => { if (!ok && !over) { ui.tapNeeded(true); clipRun.tap = () => { go().then((ok2) => { if (!ok2) fail("This browser did not let the video start. Try again."); }); }; } });
+    };
+  });
+}
+async function pickClip(input) {
+  const file = input.files[0]; input.value = ""; if (!file) return;
+  if (!clipOk()) { clip = { mode: "failed", msg: "This browser can't shrink videos. Use a video link instead." }; drawClip(); return; }
+  stopClip(); clip = { mode: "busy", pct: 0, tap: false }; drawClip();
+  const cv = $("#p-clip-cv"), ui = {
+    canvas: cv,
+    progress: (x) => { const f = $("#p-clip-bar"), t = $("#p-clip-pct"); if (f) f.style.width = `${Math.round(x * 100)}%`; if (t) t.textContent = `${Math.round(x * 100)}%`; },
+    tapNeeded: (on) => { const b = $("#p-clip-tap"); if (b) b.hidden = !on; },
+  };
+  try {
+    const out = await shrinkVideo(file, ui); clipRun = null;
+    clip = { mode: "new", blob: out.blob, type: out.type, secs: out.secs, size: out.blob.size, url: URL.createObjectURL(out.blob) };
+  } catch (err) {
+    clipRun = null; if (err.message === "cancelled") return;
+    clip = { mode: "failed", msg: err.message };
+  }
+  drawClip(); videoNote();
+}
+function drawClip() {
+  const box = $("#p-clip"); if (!box) return;
+  const btn = (k, label, cls = "") => `<button type="button" class="btn ${cls}" data-clip="${k}">${label}</button>`;
+  if (!clipOk() && clip.mode === "none") { box.innerHTML = '<p class="small muted">This browser can\'t shrink videos here, so use the video link below.</p>'; return; }
+  if (clip.mode === "busy") box.innerHTML = `<div class="clip busy"><canvas id="p-clip-cv" width="90" height="160" aria-hidden="true"></canvas><div class="clip-info"><strong>Shrinking your video… <span id="p-clip-pct">0%</span></strong><div class="clipbar"><i id="p-clip-bar"></i></div><span class="small muted">Keep this screen open.</span><button type="button" class="btn primary" id="p-clip-tap" data-clip="tap" hidden>Tap to start</button>${btn("cancel", "Cancel")}</div></div>`;
+  else if (clip.mode === "new") box.innerHTML = `<div class="clip"><video src="${clip.url}" controls playsinline preload="metadata"></video><div class="clip-info"><strong>Video ready</strong><span class="small muted">${(clip.size / 1e6).toFixed(1)} MB · ${Math.round(clip.secs)} seconds. It is saved when you tap Save product.</span><div class="row2">${btn("pick", "Choose another")}${btn("remove", "Remove")}</div></div></div>`;
+  else if (clip.mode === "keep") box.innerHTML = `<div class="clip"><div class="clip-info"><strong>Video from your album</strong><span class="small muted">Saved. Customers see it when they tap the Video tile.</span><div class="row2">${btn("pick", "Choose another")}${btn("remove", "Remove")}</div></div></div>`;
+  else if (clip.mode === "removed") box.innerHTML = `<div class="clip"><div class="clip-info"><strong>Video removed</strong><span class="small muted">It is removed when you tap Save product.</span><div class="row2">${btn("pick", "Choose a video")}</div></div></div>`;
+  else if (clip.mode === "failed") box.innerHTML = `<div class="clip"><div class="clip-info"><span class="small" style="color:var(--bad)">${esc(clip.msg)}</span><div class="row2">${btn("pick", "Try again")}</div></div></div>`;
+  else box.innerHTML = btn("pick", `${svg("play", 16)} Choose video from album`, "primary");
+  const tap = $("#p-clip-tap"); if (tap) tap.hidden = true;
 }
 function drawAngles() {
   const box = $("#p-angles"); if (!box) return;
@@ -796,9 +904,9 @@ function drawAngles() {
 }
 function videoNote() {
   const el = $("#p-video-note"), raw = $("#p-video").value.trim(); if (!el) return;
-  const v = videoOf(raw);
+  const v = videoOf(raw), album = clip.mode === "keep" || clip.mode === "new";
   el.style.color = raw && !v ? "var(--bad)" : "";
-  el.textContent = !raw ? "" : !v ? "That doesn't look like a video link. Use a YouTube link, an https link, or a file name ending in .mp4."
+  el.textContent = album && raw ? "Your album video is shown instead of this link." : !raw ? "" : !v ? "That doesn't look like a video link. Use a YouTube link, an https link, or a file name ending in .mp4."
     : v.kind === "yt" ? "YouTube video: it plays inside your shop." : v.kind === "file" ? `File ${v.src}: it must be uploaded to your shyden-shop repository next to collections.html.` : `Link to ${v.host}: customers tap to watch it there.`;
 }
 async function pickAngles(input) {
@@ -823,13 +931,25 @@ async function saveProduct(e) {
   const name = text($("#p-name").value, 80), price = num($("#p-price").value);
   if (!name) { err.textContent = "Enter a name."; err.hidden = false; return; }
   if (!price) { err.textContent = "Enter a price."; err.hidden = false; return; }
+  if (clip.mode === "busy") { err.textContent = "Your video is still being shrunk. Wait until it says ready, or cancel it."; err.hidden = false; return; }
   const video = text($("#p-video").value, 300);
   if (video && !videoOf(video)) { err.textContent = "That video link doesn't look right. Use a YouTube link, an https link, or a file name ending in .mp4."; err.hidden = false; return; }
   if (anglesState === "loading") { err.textContent = "The other photos are still loading. Wait a moment and try again."; err.hidden = false; return; }
   const data = { name, price, category: text($("#p-cat").value, 40) || "Others", designRow: text($("#p-row").value, 40), desc: text($("#p-desc").value, 240), photo: editPhoto, video, soldOut: $("#p-out").checked, hidden: $("#p-hide").checked, updatedAt: Date.now() };
   err.hidden = true; btn.disabled = true; btn.textContent = "Saving…";
   try {
-    const ref = id ? db.doc(`products/${id}`) : db.collection("products").doc();
+    const ref = id ? db.doc(`products/${id}`) : db.collection("products").doc(), was = id && state.products.get(id) ? state.products.get(id) : { clip: 0, clipType: "" };
+    let parts = was.clip, type = was.clipType;
+    if (clip.mode === "new") {      // the shrunk video goes in first, in small parts
+      const text64 = await blobToBase64(clip.blob), n = Math.ceil(text64.length / CLIP_PART);
+      for (let k = 0; k < n; k++) await db.doc(clipPath(ref.id, k)).set({ data: text64.slice(k * CLIP_PART, (k + 1) * CLIP_PART), part: k, of: n, updatedAt: Date.now() });
+      for (let k = n; k < was.clip; k++) await db.doc(clipPath(ref.id, k)).delete();
+      parts = n; type = clip.type;
+    } else if (clip.mode === "removed") {
+      for (let k = 0; k < was.clip; k++) await db.doc(clipPath(ref.id, k)).delete();
+      parts = 0; type = "";
+    }
+    data.clip = parts; data.clipType = type;
     if (anglesDirty) {      // the other photos are only written when you changed them
       if (editAngles.length) await db.doc(mediaPath(ref.id)).set({ photos: editAngles, updatedAt: Date.now() }); else await db.doc(mediaPath(ref.id)).delete();
       data.angles = editAngles.length;
