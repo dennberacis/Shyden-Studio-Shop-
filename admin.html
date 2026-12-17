@@ -123,8 +123,9 @@ body { padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px)); }
 .bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 12px; padding-bottom: 2px; }
 .bar h1 { font-family: var(--display); font-size: 22px; font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bar .tools { display: flex; gap: 8px; flex: none; }
-.tabs { display: flex; gap: 4px; }
-.tab { flex: 1; min-height: 46px; padding: 0 8px; border: 0; background: none; font-weight: 700; font-size: 14.5px; color: var(--muted); border-bottom: 3px solid transparent; }
+.tabs { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab { flex: 1 0 auto; min-height: 46px; padding: 0 10px; white-space: nowrap; border: 0; background: none; font-weight: 700; font-size: 14.5px; color: var(--muted); border-bottom: 3px solid transparent; }
 .tab[aria-current="page"] { color: var(--accent-text); border-bottom-color: var(--accent); }
 .tab .badge { display: inline-block; margin-left: 6px; min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: 12px; line-height: 20px; }
 main { padding-top: 16px; display: grid; gap: 14px; }
@@ -161,6 +162,9 @@ main { padding-top: 16px; display: grid; gap: 14px; }
 .panel-in .field > label { color: var(--accent-text); }
 .rows { display: grid; gap: 10px; }
 .prow { display: grid; grid-template-columns: 64px 1fr; gap: 12px; padding: 12px; align-items: center; }
+.prow-thumb { width: 64px; height: 64px; border-radius: 12px; overflow: hidden; background: var(--soft); flex: none; }
+.prow-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.prow-thumb .photo-ph { height: 100%; }
 .prow .thumb { width: 64px; height: 64px; border-radius: 12px; overflow: hidden; background: var(--soft); }
 .prow .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .prow .meta { display: grid; gap: 4px; min-width: 0; }
@@ -419,6 +423,20 @@ function cleanOrder(raw) {
 const amountOf = (o) => (o.kind === "custom" ? o.quote : o.total);
 const itemsText = (o) => (o.kind === "custom" ? o.custom.design : o.items.map((i) => `${i.qty}× ${i.name}`).join(", "));
 
+/* Happy customers: one document (settings/happy) holds up to 12 photos and thank-you notes that the owner added.
+   Each one needs a photo or a message. Pictures only pass if they are real jpeg, png or webp data. */
+const MAX_HAPPY = 12;
+function cleanHappy(raw) {
+  const arr = raw && typeof raw === "object" && Array.isArray(raw.items) ? raw.items : [], out = [];
+  for (const r of arr) {
+    if (!r || typeof r !== "object") continue;
+    const it = { id: text(r.id, 24) || `h${out.length}`, name: text(r.name, 40), text: text(r.text, 200), photo: safeImg(r.photo) };
+    if (it.text || it.photo) out.push(it);
+    if (out.length >= MAX_HAPPY) break;
+  }
+  return out;
+}
+
 </script>
 <script>
 (() => {
@@ -476,13 +494,14 @@ function enter() {
       <nav class="tabs" aria-label="Sections">
         <button type="button" class="tab" data-tab="orders">Orders<span class="badge" id="n-new" hidden></span></button>
         <button type="button" class="tab" data-tab="products">Products</button>
+        <button type="button" class="tab" data-tab="happy">Happy customers</button>
         <button type="button" class="tab" data-tab="settings">Shop settings</button></nav></div></header>
     <main class="wrap" id="main"></main>`;
   $("#signout").onclick = () => auth.signOut();
   $("#sound").onclick = () => { sound = !sound; LS.set("shop-admin-sound", sound); drawSound(); if (sound) { unlock(); beep(); } };
-  $$(".tab").forEach((b) => (b.onclick = () => { state.tab = b.dataset.tab; state.editing = null; render(); window.scrollTo(0, 0); }));
+  $$(".tab").forEach((b) => (b.onclick = () => { state.tab = b.dataset.tab; state.editing = null; if (state.tab === "happy") { happy.state = "idle"; happy.edit = null; happy.photo = ""; } render(); window.scrollTo(0, 0); }));
   drawSound();
-  const watch = (query, kind, apply) => unsubs.push(query.onSnapshot((snap) => { apply(snap); state.loaded[kind] = true; state.problem = ""; render(); }, (err) => { state.problem = err; render(); }));
+  const watch = (query, kind, apply) => unsubs.push(query.onSnapshot((snap) => { apply(snap); state.loaded[kind] = true; state.problem = ""; render(true); }, (err) => { state.problem = err; render(); }));
   watch(db.doc("settings/shop"), "settings", (snap) => { state.settings = cleanSettings(snap.exists ? snap.data() : {}); });
   watch(db.collection("products"), "products", (snap) => { state.products = new Map(); snap.forEach((d) => state.products.set(d.id, { id: d.id, ...cleanProduct(d.data()) })); });
   watch(db.collection("orders").orderBy("createdAt", "desc").limit(300), "orders", (snap) => {
@@ -520,19 +539,20 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 const newCount = () => [...state.orders.values()].filter((o) => o.status === "new").length;
 function title() {
   const n = newCount();
-  document.title = `${n ? `(${n}) ` : ""}${state.tab === "orders" ? "Orders" : state.tab === "products" ? "Products" : "Settings"} · ${state.settings.name}`;
+  document.title = `${n ? `(${n}) ` : ""}${state.tab === "orders" ? "Orders" : state.tab === "products" ? "Products" : state.tab === "happy" ? "Happy customers" : "Settings"} · ${state.settings.name}`;
   const t = $("#title"); if (t) t.textContent = state.settings.name;
   const b = $("#n-new"); if (b) { b.hidden = !n; b.textContent = n; }
 }
 
 /* ---------- main render ---------- */
-function render() {
+function render(passive) {   // passive: a live update arrived, so a form being typed in is left alone
   const main = $("#main"); if (!main) return;
   title();
   $$(".tab").forEach((b) => (b.dataset.tab === state.tab ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current")));
   if (state.problem) { main.innerHTML = problemHtml(); return; }
   if (state.tab === "orders") renderOrders(main);
   else if (state.tab === "products") renderProducts(main);
+  else if (state.tab === "happy") { if (!(passive && $("#h-form"))) renderHappy(main); }
   else renderSettings(main);
 }
 function problemHtml() {
@@ -993,6 +1013,84 @@ async function addPicked() {
     closeSheet(); toast(`Added ${plural(n, "product")}`, 3000);
   } catch (ex) { err.textContent = `Stopped after ${n}. ${friendlyError(ex)}`; err.hidden = false; btn.disabled = false; btn.textContent = "Try again"; }
 }
+
+/* ---------- happy customers: photos and thank-you notes shown at the bottom of the Collection page ---------- */
+let happy = { items: [], state: "idle", error: "", edit: null, photo: "" };   // state: idle, loading, ready, failed
+async function loadHappy() {
+  happy.state = "loading";
+  try { const snap = await db.doc("settings/happy").get(); happy.items = snap.exists ? cleanHappy(snap.data()) : []; happy.state = "ready"; }
+  catch (ex) { happy.state = "failed"; happy.error = friendlyError(ex); }
+  if (state.tab === "happy") render();
+}
+function drawHappyThumb() {
+  const t = $("#h-thumb"); if (!t) return;
+  t.innerHTML = happy.photo ? `<img src="${happy.photo}" alt="">` : `<div class="photo-ph">${svg("photo", 26)}</div>`;
+  const rm = $("#h-rm"); if (rm) rm.hidden = !happy.photo;
+  const pick = $("#h-pick"); if (pick) pick.textContent = happy.photo ? "Change photo" : "Choose photo";
+}
+function renderHappy(main) {
+  if (happy.state === "idle") loadHappy();
+  if (happy.state === "failed") { main.innerHTML = `<div class="card sect"><h2>Happy customers</h2><div class="err" role="alert">${esc(happy.error)}</div><button type="button" class="btn soft" id="h-retry">Try again</button></div>`; $("#h-retry").onclick = () => { happy.state = "idle"; render(); }; return; }
+  if (happy.state !== "ready") { main.innerHTML = '<div style="padding:40px 0"><div class="spin" role="status" aria-label="Loading"></div></div>'; return; }
+  const e = happy.edit ? happy.items.find((x) => x.id === happy.edit) : null, full = !e && happy.items.length >= MAX_HAPPY;
+  main.innerHTML = `<form class="card sect form" id="h-form" novalidate>
+      <h2>${e ? "Change this one" : "Add a happy customer"}</h2>
+      <p class="muted small">Photos and thank-you notes show at the bottom of your Collection page. You can add up to ${MAX_HAPPY}.</p>
+      <div class="field"><span class="lbl">Photo (optional)</span>
+        <div class="row2"><div class="prow-thumb" id="h-thumb"></div>
+          <button type="button" class="btn soft" id="h-pick">Choose photo</button><button type="button" class="btn ghost sm" id="h-rm" hidden>Remove photo</button></div>
+        <input type="file" id="h-file" accept="image/*" hidden></div>
+      <div class="field"><label for="h-name">Name (optional)</label><input type="text" id="h-name" maxlength="40" value="${esc(e ? e.name : "")}" placeholder="Ana, Quezon City"></div>
+      <div class="field"><label for="h-text">Their message (optional)</label><textarea id="h-text" rows="3" maxlength="200" placeholder="Super cute! Thank you!">${esc(e ? e.text : "")}</textarea></div>
+      <div class="err" id="h-err" role="alert" hidden></div>
+      <button class="btn primary block" type="submit" id="h-save"${full ? " disabled" : ""}>${e ? "Save changes" : "Add to the page"}</button>
+      ${e ? '<button type="button" class="btn ghost block" id="h-cancel">Cancel</button>' : ""}
+      ${full ? `<p class="small muted">You have ${MAX_HAPPY} already. Remove one to add another.</p>` : ""}
+    </form>
+    ${happy.items.length ? `<div class="rows">${happy.items.map((h) => `<article class="card prow" data-hid="${esc(h.id)}">
+      <div class="thumb">${h.photo ? `<img src="${h.photo}" alt="">` : `<div class="photo-ph">${svg("chat", 28)}</div>`}</div>
+      <div class="meta"><b>${esc(h.name || "No name")}</b>${h.text ? `<div class="small muted" style="overflow-wrap:anywhere">“${esc(h.text)}”</div>` : ""}
+        <div class="tog"><button type="button" class="btn ghost sm" data-hedit="${esc(h.id)}">Edit</button><button type="button" class="btn ghost sm" data-hdel="${esc(h.id)}">Remove</button></div></div></article>`).join("")}</div>`
+      : '<div class="empty"><h3>Nothing here yet</h3><p>Add a photo and a thank-you note from a customer. They show on your Collection page.</p></div>'}`;
+  happy.photo = e ? e.photo : happy.photo; drawHappyThumb();
+  $("#h-form").addEventListener("submit", saveHappy);
+  $("#h-pick").onclick = () => $("#h-file").click();
+  $("#h-rm").onclick = () => { happy.photo = ""; drawHappyThumb(); };
+  $("#h-file").onchange = async (ev) => {
+    const file = ev.target.files[0]; ev.target.value = ""; if (!file) return;
+    try {
+      let url = await resizeFile(file, 480, 0.68); if (url.length > 90000) url = await resizeFile(file, 360, 0.6);
+      if (url.length > 120000) throw new Error("That photo is too detailed. Try a different one.");
+      happy.photo = url; drawHappyThumb();
+    } catch (ex) { toast(friendlyError(ex), 4000); }
+  };
+  if ($("#h-cancel")) $("#h-cancel").onclick = () => { happy.edit = null; happy.photo = ""; render(); };
+}
+async function saveHappy(ev) {
+  ev.preventDefault();
+  const err = $("#h-err"), btn = $("#h-save"), name = text($("#h-name").value, 40), msg = text($("#h-text").value, 200), photo = happy.photo;
+  if (!name && !msg && !photo) { err.textContent = "Add a photo or a message first."; err.hidden = false; return; }
+  const items = happy.items.slice();
+  if (happy.edit) { const i = items.findIndex((x) => x.id === happy.edit); if (i >= 0) items[i] = { id: happy.edit, name, text: msg, photo }; }
+  else items.unshift({ id: Math.random().toString(36).slice(2, 10), name, text: msg, photo });
+  if (items.length > MAX_HAPPY) { err.textContent = `Up to ${MAX_HAPPY}. Remove one first.`; err.hidden = false; return; }
+  if (items.reduce((n, x) => n + x.photo.length, 0) > 800000) { err.textContent = "Too much picture data. Remove a photo first."; err.hidden = false; return; }
+  err.hidden = true; btn.disabled = true; btn.textContent = "Saving…";
+  try {
+    await db.doc("settings/happy").set({ items, updatedAt: Date.now() });
+    const was = !!happy.edit; happy.items = items; happy.edit = null; happy.photo = ""; render(); toast(was ? "Saved" : "Added to your Collection page", 2200);
+  } catch (ex) { err.textContent = friendlyError(ex); err.hidden = false; btn.disabled = false; btn.textContent = happy.edit ? "Save changes" : "Add to the page"; }
+}
+document.addEventListener("click", async (e) => {
+  const ed = e.target.closest("[data-hedit]");
+  if (ed) { happy.edit = ed.dataset.hedit; const it = happy.items.find((x) => x.id === happy.edit); happy.photo = it ? it.photo : ""; render(); window.scrollTo(0, 0); return; }
+  const del = e.target.closest("[data-hdel]");
+  if (del) confirmTap(del, "Tap again to remove", async () => {
+    const items = happy.items.filter((x) => x.id !== del.dataset.hdel);
+    try { if (items.length) await db.doc("settings/happy").set({ items, updatedAt: Date.now() }); else await db.doc("settings/happy").delete(); happy.items = items; if (happy.edit === del.dataset.hdel) { happy.edit = null; happy.photo = ""; } render(); toast("Removed", 1800); }
+    catch (ex) { toast(friendlyError(ex), 4000); }
+  });
+});
 
 /* ---------- shop settings ---------- */
 function renderSettings(main) {

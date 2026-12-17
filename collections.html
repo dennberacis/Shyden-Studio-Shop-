@@ -227,12 +227,40 @@ main { padding-top: 6px; padding-bottom: 30px; }
 .v-price { margin-top: 10px; font-family: var(--display); font-size: 36px; font-weight: 700; line-height: 1; color: var(--accent-text); }
 .v-desc { margin-top: 14px; max-width: 60ch; font-size: 15.5px; line-height: 1.6; color: var(--muted); overflow-wrap: anywhere; }
 
+.announce { display: flex; align-items: flex-start; gap: 10px; padding: calc(10px + env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) 10px max(14px, env(safe-area-inset-left, 0px)); background: var(--accent); color: var(--on-accent); font-size: 14px; font-weight: 700; line-height: 1.35; }
+.announce[hidden] { display: none; }
+.announce .a-ico { flex: none; display: grid; margin-top: 1px; }
+.announce p { flex: 1; min-width: 0; margin: 0; overflow-wrap: anywhere; text-wrap: pretty; }
+.announce .a-x { flex: none; display: grid; place-items: center; width: 30px; height: 30px; margin: -4px -4px -4px 0; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .2); color: inherit; cursor: pointer; }
+.has-ann .hero { padding-top: 22px; }
+.filters { display: grid; gap: 8px; margin-top: 14px; }
+.fbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.fcount { margin: 0; font-size: 13.5px; font-weight: 700; color: var(--muted); }
+.filters[hidden] { display: none; }
+.sortbox { position: relative; flex: none; display: block; }
+.sortbox::after { content: ""; position: absolute; right: 15px; top: 50%; width: 7px; height: 7px; margin-top: -6px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); pointer-events: none; }
+.sortbox select { appearance: none; -webkit-appearance: none; width: auto; min-height: 38px; padding: 0 34px 0 14px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--surface); font-weight: 700; font-size: 14px; cursor: pointer; }
+.bands { min-width: 0; padding: 2px 0; }
+.happy { padding: 6px 0 22px; }
+.happy[hidden] { display: none; }
+.happy h2 { margin-top: 4px; font-family: var(--display); font-size: 26px; font-weight: 700; letter-spacing: -.01em; line-height: 1.15; text-wrap: balance; }
+.hrow { --bleed: max(16px, env(safe-area-inset-right, 0px)); display: flex; align-items: flex-start; gap: 14px; overflow-x: auto; scroll-snap-type: x proximity; overscroll-behavior-x: contain; scrollbar-width: none; margin-right: calc(-1 * var(--bleed)); padding: 14px var(--bleed) 8px 0; }
+.hrow::-webkit-scrollbar { display: none; }
+.hcard { flex: none; width: min(72vw, 250px); scroll-snap-align: start; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; overflow: hidden; }
+.h-photo { display: block; width: 100%; aspect-ratio: 1; padding: 0; border: 0; background: var(--soft); cursor: zoom-in; }
+.h-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.h-text { margin: 0; padding: 14px 16px 2px; font-size: 15px; line-height: 1.45; text-wrap: pretty; overflow-wrap: anywhere; }
+.h-name { margin: 0; padding: 8px 16px 16px; display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; color: var(--accent-text); overflow-wrap: anywhere; }
+.h-name svg { flex: none; }
+.v-order { position: sticky; bottom: 0; z-index: 2; display: grid; gap: 6px; padding: 12px 22px calc(12px + env(safe-area-inset-bottom, 0px)); background: var(--bg); border-top: 1px solid var(--line); }
+.v-order .small { margin: 0; text-align: center; font-size: 12.5px; }
 footer { padding: 6px 0 30px; text-align: center; font-size: 12.5px; color: var(--faint); }
 </style>
 </head>
 <body>
 <noscript><div class="wrap" style="padding:40px 16px"><p>This page needs JavaScript to work.</p></div></noscript>
 <div id="app">
+  <div class="announce" id="announce" role="status" hidden><span class="a-ico" id="a-ico" aria-hidden="true"></span><p id="a-text"></p><button type="button" class="a-x" id="a-x" aria-label="Hide this message"></button></div>
   <div class="herobg">
     <header class="wrap hero">
       <p class="eyebrow"><span class="dot" id="dot" aria-hidden="true"></span>The collection</p>
@@ -245,9 +273,12 @@ footer { padding: 6px 0 30px; text-align: center; font-size: 12.5px; color: var(
   <main class="wrap" id="main">
     <div class="search" id="tools" hidden><span class="si" id="si" aria-hidden="true"></span><label class="sr" for="q">Search designs</label><input type="text" id="q" placeholder="Search designs" autocomplete="off" enterkeyhint="search"></div>
     <div class="seg viewseg" id="viewseg" role="radiogroup" aria-label="Show designs" hidden><label><input type="radio" name="view" value="item" checked><span>By item</span></label><label><input type="radio" name="view" value="design"><span>Custom design</span></label></div>
+    <div class="filters" id="filters" hidden><div class="chips bands" id="bands" role="group" aria-label="Price"></div><div class="fbar"><p class="fcount" id="fcount"></p><label class="sortbox"><span class="sr">Sort designs</span><select id="sort"><option value="low">Lowest price</option><option value="high">Highest price</option><option value="new">Newest</option><option value="az">A to Z</option></select></label></div></div>
     <p class="sr" id="status" role="status" aria-live="polite"></p>
     <div id="results" aria-live="off"></div>
+    <div id="happy-anchor" aria-hidden="true"></div>
   </main>
+  <section class="happy" id="happy" aria-labelledby="happy-h" hidden><div class="wrap"><p class="eyebrow">Happy customers</p><h2 id="happy-h">Made with love, loved by you</h2><div class="hrow" id="hrow"></div></div></section>
   <footer class="wrap" id="foot"></footer>
 </div>
 <div class="zoom" id="zoom" hidden role="dialog" aria-modal="true" aria-label="Picture, full screen"><div class="zoom-scroll" id="zoom-scroll"><img id="zoom-img" alt=""></div><button type="button" class="zoom-nav prev" data-z="-1" aria-label="Previous picture"></button><button type="button" class="zoom-nav next" data-z="1" aria-label="Next picture"></button><button type="button" class="zoom-x" data-zx aria-label="Close the big picture"></button><p class="zoom-hint" id="zoom-hint">Tap the picture to zoom in</p></div>
@@ -479,6 +510,20 @@ function cleanOrder(raw) {
 const amountOf = (o) => (o.kind === "custom" ? o.quote : o.total);
 const itemsText = (o) => (o.kind === "custom" ? o.custom.design : o.items.map((i) => `${i.qty}× ${i.name}`).join(", "));
 
+/* Happy customers: one document (settings/happy) holds up to 12 photos and thank-you notes that the owner added.
+   Each one needs a photo or a message. Pictures only pass if they are real jpeg, png or webp data. */
+const MAX_HAPPY = 12;
+function cleanHappy(raw) {
+  const arr = raw && typeof raw === "object" && Array.isArray(raw.items) ? raw.items : [], out = [];
+  for (const r of arr) {
+    if (!r || typeof r !== "object") continue;
+    const it = { id: text(r.id, 24) || `h${out.length}`, name: text(r.name, 40), text: text(r.text, 200), photo: safeImg(r.photo) };
+    if (it.text || it.photo) out.push(it);
+    if (out.length >= MAX_HAPPY) break;
+  }
+  return out;
+}
+
 </script>
 <script>
 (() => {
@@ -486,9 +531,19 @@ const itemsText = (o) => (o.kind === "custom" ? o.custom.design : o.items.map((i
 const ICO = {
   search: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.500-3.500"/></svg>',
   left: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
-  right: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>'
+  right: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>',
+  heart: '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.500-4.600-9.700-9.300C.9 8.600 2.700 5 6.100 5c2.100 0 3.600 1.200 4.600 2.700h2.600C14.300 6.200 15.800 5 17.900 5c3.400 0 5.200 3.600 3.800 6.700C19.500 16.400 12 21 12 21z"/></svg>',
+  horn: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v3a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></svg>'
 };
-const state = { settings: { ...DEFAULTS }, products: new Map(), media: new Map(), clips: new Map(), shot: null, vplay: false, loaded: false, problem: "", view: "item", cat: "", q: "", open: "", pushed: false, sig: "" };
+const BANDS = [
+  { id: "u50", label: "Under ₱50", test: (x) => x < 50 }, { id: "50", label: "₱50 to ₱99", test: (x) => x >= 50 && x < 100 },
+  { id: "100", label: "₱100 to ₱199", test: (x) => x >= 100 && x < 200 }, { id: "200", label: "₱200 and up", test: (x) => x >= 200 }
+];
+const SORTS = {
+  low: (a, b) => a.price - b.price || a.name.localeCompare(b.name), high: (a, b) => b.price - a.price || a.name.localeCompare(b.name),
+  new: (a, b) => (b.createdAt || 0) - (a.createdAt || 0) || a.name.localeCompare(b.name), az: (a, b) => a.name.localeCompare(b.name) || a.price - b.price
+};
+const state = { settings: { ...DEFAULTS }, products: new Map(), media: new Map(), clips: new Map(), shot: null, vplay: false, happy: [], sort: "low", band: "", loaded: false, problem: "", view: "item", cat: "", q: "", open: "", pushed: false, sig: "" };
 let db = null, loadTimer = 0;
 const results = $("#results"), chips = $("#chips"), overlay = $("#overlay"), viewer = $("#viewer"), zoomEl = $("#zoom"), zoomImg = $("#zoom-img"), zoomBox = $("#zoom-scroll");
 
@@ -496,6 +551,7 @@ const results = $("#results"), chips = $("#chips"), overlay = $("#overlay"), vie
 function start() {
   if (!configured) { $("#app").innerHTML = setupNeededHtml("The collection"); return; }
   $("#dot").innerHTML = svg("yarn", 18); $("#si").innerHTML = ICO.search;
+  $("#a-ico").innerHTML = ICO.horn; $("#a-x").innerHTML = svg("x", 16);
   $(".zoom-nav.prev", zoomEl).innerHTML = ICO.left; $(".zoom-nav.next", zoomEl).innerHTML = ICO.right; $(".zoom-x", zoomEl).innerHTML = svg("x", 22);
   try { if (history.state && history.state.viewer) history.replaceState(null, "", location.href); } catch (e) {}
   applyHash();
@@ -523,7 +579,17 @@ function applySettings() {
   $("#shop-name").textContent = s.name; $("#tagline").textContent = s.tagline; $("#tagline").hidden = !s.tagline;
   document.title = `${s.name} · Collection`;
   $("#foot").textContent = `${s.name} · handmade with love`;
+  drawAnnounce();
 }
+/* ---------- the announcement banner (the same message as on the shop page; when the shop is closed it shows the closed message) ---------- */
+const annText = () => { const s = state.settings; return (s.closed ? s.closedMsg : s.announcement) || ""; };
+function drawAnnounce() {
+  const msg = annText(), box = $("#announce"); let gone = state.annGone === msg;
+  try { gone = gone || (!!msg && localStorage.getItem("shyden-ann-x") === msg); } catch (e) {}
+  box.hidden = !msg || gone; $("#app").classList.toggle("has-ann", !box.hidden);
+  if (!box.hidden) $("#a-text").textContent = msg;
+}
+$("#a-x").addEventListener("click", () => { const m = annText(); state.annGone = m; try { localStorage.setItem("shyden-ann-x", m); } catch (e) {} drawAnnounce(); });
 
 /* ---------- what is on screen ---------- */
 const sorted = () => [...state.products].map(([id, p]) => ({ id, ...p })).filter((p) => !p.hidden).sort((a, b) => a.price - b.price || a.name.localeCompare(b.name));   // cheapest first
@@ -559,7 +625,11 @@ function view() {
   const rowsExist = designGroups(all, names).some(isRow);
   if (state.loaded) { if (state.cat && !names.includes(state.cat)) state.cat = ""; if (state.view === "design" && !rowsExist) state.view = "item"; }
   const byDesign = state.view === "design", q = state.q.trim().toLowerCase();
-  const shown = all.filter((p) => (byDesign || !state.cat || p.category === state.cat) && (!q || `${p.name} ${p.desc} ${p.category}`.toLowerCase().includes(q)));
+  /* price bands: only the ones that have a design are offered, and only with 6 or more designs */
+  const bands = BANDS.map((b) => ({ ...b, n: all.filter((p) => b.test(p.price)).length })).filter((b) => b.n);
+  if (all.length < 6 || (state.loaded && state.band && !bands.some((b) => b.id === state.band))) state.band = "";
+  const band = BANDS.find((b) => b.id === state.band), banded = band ? all.filter((p) => band.test(p.price)) : all;
+  const shown = banded.filter((p) => (byDesign || !state.cat || p.category === state.cat) && (!q || `${p.name} ${p.desc} ${p.category}`.toLowerCase().includes(q)));
   let groups;
   if (byDesign) {
     const first = state.settings.designOrder.split(",").map(norm).filter(Boolean), at = (g) => { const i = first.indexOf(norm(g.label)); return i >= 0 ? i : 1e3; };
@@ -570,9 +640,10 @@ function view() {
     const single = dg.filter((g) => !isRow(g)).map((g) => g.items[0]).sort(pieceOrder);
     if (single.length) groups.push({ name: groups.length ? "More designs" : "All designs", items: single, row: false, swipe: true });
   } else {
-    groups = names.map((n) => ({ name: n, items: shown.filter((p) => p.category === n) })).filter((g) => g.items.length);
+    const by = SORTS[state.sort] || SORTS.low;
+    groups = names.map((n) => ({ name: n, items: shown.filter((p) => p.category === n).sort(by) })).filter((g) => g.items.length);
   }
-  return { all, names, groups, shown: groups.flatMap((g) => g.items), q, rowsExist, byDesign };
+  return { all, names, groups, shown: groups.flatMap((g) => g.items), q, rowsExist, byDesign, bands, banded };
 }
 const card = (p) => `<button type="button" class="design${p.soldOut ? " out" : ""}" data-open="${esc(p.id)}" aria-label="${esc(p.name)}, ${peso(p.price)}${p.soldOut ? ", sold out" : ""}">
     <span class="d-photo">${p.photo ? `<img src="${p.photo}" alt="" loading="lazy" decoding="async">` : `<span class="photo-ph">${svg("yarn", 44)}</span>`}${p.soldOut ? '<span class="pill bad d-out">Sold out</span>' : ""}<span class="tag">${peso(p.price)}</span></span>
@@ -596,13 +667,18 @@ function render() {
   $("#tools").hidden = !manyDesigns; if (!manyDesigns && state.q) { state.q = ""; $("#q").value = ""; }
   $("#cbar").hidden = v.byDesign || v.names.length < 2;
   $("#viewseg").hidden = !v.rowsExist; $(`#viewseg input[value="${v.byDesign ? "design" : "item"}"]`).checked = true;
-  chips.innerHTML = ["", ...v.names].map((c) => `<button type="button" class="chip" data-cat="${esc(c)}" aria-pressed="${c === state.cat}">${c ? esc(c) : "All designs"}<span class="n">${c ? v.all.filter((p) => p.category === c).length : v.all.length}</span></button>`).join("");
+  chips.innerHTML = ["", ...v.names.filter((n) => !state.band || n === state.cat || v.banded.some((p) => p.category === n))].map((c) => `<button type="button" class="chip" data-cat="${esc(c)}" aria-pressed="${c === state.cat}">${c ? esc(c) : "All designs"}<span class="n">${c ? v.banded.filter((p) => p.category === c).length : v.banded.length}</span></button>`).join("");
+  const sortOn = manyDesigns && !v.byDesign, bandsOn = manyDesigns && v.bands.length > 1;
+  $("#filters").hidden = !(sortOn || bandsOn); $(".sortbox").hidden = !sortOn; $("#sort").value = SORTS[state.sort] ? state.sort : "low"; $("#bands").hidden = !bandsOn;
+  $("#fcount").textContent = v.shown.length === v.all.length ? plural(v.all.length, "design") : `Showing ${v.shown.length} of ${plural(v.all.length, "design")}`;
+  $("#bands").innerHTML = bandsOn ? [{ id: "", label: "Any price", n: v.all.length }, ...v.bands].map((b) => `<button type="button" class="chip" data-band="${b.id}" aria-pressed="${b.id === state.band}">${b.label}<span class="n">${b.n}</span></button>`).join("") : "";
+  watchHappy();
   if (!v.all.length) {
     results.innerHTML = `<div class="empty"><div style="color:var(--accent-text);margin-bottom:8px">${svg("yarn", 44)}</div><h3>New designs are coming soon</h3><p>Please check back in a little while.</p></div>`;
     $("#status").textContent = ""; return;
   }
   if (!v.shown.length) {
-    results.innerHTML = `<div class="empty"><h3>Nothing matches that</h3><p>Try another word.</p></div>`;
+    results.innerHTML = `<div class="empty"><h3>Nothing matches that</h3><p>${state.band ? "Try another price or another word." : "Try another word."}</p></div>`;
     $("#status").textContent = "No designs match."; return;
   }
   results.innerHTML = v.groups.map((g) => `<section class="sec" aria-label="${esc(g.name)}"><div class="sec-head"><h2>${esc(g.name)}</h2><span class="count">${plural(g.items.length, g.row ? "piece" : "design")}</span></div><div class="grid${g.swipe ? " swipe" : ""}">${g.items.map(card).join("")}</div></section>`).join("");
@@ -631,9 +707,33 @@ function setView(v) {
 $("#viewseg").addEventListener("change", (e) => { if (e.target.name === "view") setView(e.target.value); });
 chips.addEventListener("click", (e) => { const b = e.target.closest("[data-cat]"); if (b) setCat(b.dataset.cat); });
 $("#q").addEventListener("input", (e) => { state.q = e.target.value; render(); });
+$("#sort").addEventListener("change", (e) => { state.sort = SORTS[e.target.value] ? e.target.value : "low"; render(); });
+$("#bands").addEventListener("click", (e) => { const b = e.target.closest("[data-band]"); if (b) { state.band = b.dataset.band; render(); } });
 results.addEventListener("click", (e) => {
   if (e.target.closest("#reload")) { location.reload(); return; }
   const b = e.target.closest("[data-open]"); if (b) openViewer(b.dataset.open);
+});
+
+/* ---------- happy customers: one small read, only when the bottom of the page is near ---------- */
+let happyState = "idle";   // idle, watching, loading, done
+function watchHappy() {
+  if (happyState !== "idle" || !db) return; happyState = "watching";
+  const go = () => {
+    if (happyState === "loading" || happyState === "done") return; happyState = "loading";
+    db.doc("settings/happy").get().then((snap) => { state.happy = snap.exists ? cleanHappy(snap.data()) : []; drawHappy(); }).catch(() => {}).then(() => { happyState = "done"; });
+  };
+  if (!("IntersectionObserver" in window)) { go(); return; }
+  const io = new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting)) { io.disconnect(); go(); } }, { rootMargin: "800px 0px" });
+  io.observe($("#happy-anchor"));
+}
+function drawHappy() {
+  const items = state.happy; $("#happy").hidden = !items.length;
+  $("#hrow").innerHTML = items.map((h) => `<article class="hcard">${h.photo ? `<button type="button" class="h-photo" data-hz="${esc(h.id)}" aria-label="Look at ${h.name ? esc(h.name) + "'s photo" : "this photo"} bigger"><img src="${h.photo}" alt="" loading="lazy" decoding="async"></button>` : ""}${h.text ? `<p class="h-text">“${esc(h.text)}”</p>` : ""}${h.name ? `<p class="h-name">${ICO.heart} ${esc(h.name)}</p>` : ""}</article>`).join("");
+}
+$("#hrow").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-hz]"); if (!b) return;
+  const withPhoto = state.happy.filter((h) => h.photo), i = withPhoto.findIndex((h) => h.id === b.dataset.hz); if (i < 0) return;
+  openZoom({ list: withPhoto.map((h) => h.photo), at: i, alt: withPhoto[i].name ? `Photo from ${withPhoto[i].name}` : "Photo from a happy customer" });
 });
 
 /* ---------- the big picture ---------- */
@@ -700,11 +800,13 @@ function showViewer(focusClose) {
       + (angles ? angles.map((a, k) => tile(k + 1, `<img src="${a}" alt="">`, `Angle ${k + 1} of ${angles.length}`)).join("") : Array.from({ length: slots }, () => '<span class="v-thumb sk" aria-hidden="true"></span>').join(""))
       + "</div>" : "";
   const expand = !playing && shotImg ? `<button type="button" class="icon-btn v-expand" data-zoom aria-label="Make the picture bigger"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button>` : "";
+  const link = messengerUrl(state.settings.messenger);
+  const order = link ? `<div class="v-order"><a class="btn primary block" href="${esc(link)}" target="_blank" rel="noopener noreferrer" data-order>${svg("chat", 20)} ${p.soldOut ? "Ask when it's back" : "Order on Messenger"}</a><p class="small faint">We copy your message for you. Just paste it in the chat.</p></div>` : "";
   const html = `<div class="v-photo${playing ? " playing" : ""}${onVideo ? " on-video" : ""}">${stage}
       ${many ? `<button type="button" class="nav prev" data-nav="-1" aria-label="Previous design">${ICO.left}</button><button type="button" class="nav next" data-nav="1" aria-label="Next design">${ICO.right}</button><span class="v-count">${i + 1} / ${n}</span>` : ""}
       ${p.soldOut ? '<span class="pill bad v-out">Sold out</span>' : ""}
       ${expand}<button type="button" class="icon-btn v-close" data-close aria-label="Close">${svg("x", 20)}</button></div>${thumbs}
-    <div class="v-info"><p class="eyebrow">${esc(p.category)}</p><h2 id="v-name">${esc(p.name)}</h2><p class="v-price">${peso(p.price)}</p>${p.desc ? `<p class="v-desc">${esc(p.desc)}</p>` : ""}</div>`;
+    <div class="v-info"><p class="eyebrow">${esc(p.category)}</p><h2 id="v-name">${esc(p.name)}</h2><p class="v-price">${peso(p.price)}</p>${p.desc ? `<p class="v-desc">${esc(p.desc)}</p>` : ""}</div>${order}`;
   const had = viewer.contains(document.activeElement) && document.activeElement.matches("[data-nav]") ? `[data-nav="${document.activeElement.dataset.nav}"]` : viewer.contains(document.activeElement) && document.activeElement.matches("[data-shot]") ? `[data-shot="${document.activeElement.dataset.shot}"]` : "";
   if (html !== lastViewerHtml || !viewer.firstChild) {      // nothing changed: leave a playing video alone
     viewer.innerHTML = html; lastViewerHtml = html;
@@ -733,27 +835,41 @@ function closeViewer() {
   hideViewer();
 }
 function syncViewer() { if (isOpen()) showViewer(false); }
+/* the customer's message: it is copied, then Messenger opens and they paste it */
+function orderOnMessenger() {
+  const p = state.products.get(state.open); if (!p) return;
+  const shop = state.settings.name, msg = p.soldOut ? `Hi ${shop}! Will the ${p.name} (${peso(p.price)}) be back in stock?` : `Hi ${shop}! I'd like to order the ${p.name} (${peso(p.price)}). Is it available?`;
+  copyText(msg).then((ok) => toast(ok ? "Your message is copied. Paste it in the chat." : "Opening Messenger. Tell us which design you want.", 5000));
+}
 /* ---------- the full screen picture: tap to zoom, scroll to look around ---------- */
 const zoomOpen = () => !zoomEl.hidden;
-let zoomList = [], zoomAt = 0, zoomPushed = false;
+let zoomList = [], zoomAt = 0, zoomPushed = false, zoomAlt = "", zoomFrom = null;
 function zoomShow() {
-  zoomEl.classList.remove("zoomed"); zoomImg.src = zoomList[zoomAt]; zoomImg.alt = (state.products.get(state.open) || {}).name || "";
+  zoomEl.classList.remove("zoomed"); zoomImg.src = zoomList[zoomAt]; zoomImg.alt = zoomAlt;
   const many = zoomList.length > 1; $$(".zoom-nav", zoomEl).forEach((b) => { b.hidden = !many; });
   $("#zoom-hint").textContent = many ? `Tap the picture to zoom in · ${zoomAt + 1} of ${zoomList.length}` : "Tap the picture to zoom in";
   zoomBox.scrollTo(0, 0);
 }
-function openZoom() {
-  const raw = state.products.get(state.open); if (!raw) return;
-  const m = state.media.get(state.open), angles = m && m.status === "ok" ? m.photos : [];
-  zoomList = (raw.photo ? [raw.photo] : []).concat(angles); if (!zoomList.length) return;
-  const at = state.shot > 0 ? state.shot - (raw.photo ? 0 : 1) : 0; zoomAt = Math.min(Math.max(at, 0), zoomList.length - 1);
+function openZoom(custom) {
+  let list, at, alt;
+  if (custom) ({ list, at, alt } = custom);
+  else {
+    const raw = state.products.get(state.open); if (!raw) return;
+    const m = state.media.get(state.open), angles = m && m.status === "ok" ? m.photos : [];
+    list = (raw.photo ? [raw.photo] : []).concat(angles); at = state.shot > 0 ? state.shot - (raw.photo ? 0 : 1) : 0; alt = raw.name;
+  }
+  if (!list.length) return;
+  zoomList = list; zoomAlt = alt || ""; zoomAt = Math.min(Math.max(at, 0), list.length - 1); zoomFrom = document.activeElement;
   try { history.pushState({ zoom: 1 }, "", location.href); zoomPushed = true; } catch (e) { zoomPushed = false; }
-  zoomShow(); zoomEl.hidden = false; overlay.inert = true; $(".zoom-x", zoomEl).focus();
+  zoomShow(); zoomEl.hidden = false;
+  if (isOpen()) overlay.inert = true; else { $("#app").inert = true; document.body.style.overflow = "hidden"; }   // opened from a design, or straight from the happy customers photos
+  $(".zoom-x", zoomEl).focus();
 }
 function hideZoom() {
   if (zoomEl.hidden) return;
   zoomEl.hidden = true; zoomEl.classList.remove("zoomed"); zoomImg.removeAttribute("src"); overlay.inert = false;
-  const b = $("[data-zoom]", viewer); if (b) b.focus({ preventScroll: true });
+  if (isOpen()) { const b = $("[data-zoom]", viewer); if (b) b.focus({ preventScroll: true }); }
+  else { $("#app").inert = false; document.body.style.overflow = ""; if (zoomFrom && document.contains(zoomFrom)) zoomFrom.focus({ preventScroll: true }); }
 }
 function closeZoom() { if (zoomPushed) { zoomPushed = false; try { history.back(); return; } catch (e) {} } hideZoom(); }
 function zoomStep(d) { if (zoomList.length < 2) return; zoomAt = (zoomAt + d + zoomList.length) % zoomList.length; zoomShow(); }
@@ -782,6 +898,7 @@ window.addEventListener("popstate", () => {
 overlay.addEventListener("click", (e) => {
   if (e.target === overlay || e.target.closest("[data-close]")) { closeViewer(); return; }
   const nav = e.target.closest("[data-nav]"); if (nav) { step(Number(nav.dataset.nav)); return; }
+  if (e.target.closest("[data-order]")) { orderOnMessenger(); return; }      // no preventDefault: the link itself opens Messenger, so a pop-up blocker cannot stop it
   if (e.target.closest("[data-zoom]")) { openZoom(); return; }
   if (e.target.matches(".v-photo > img")) { if (state.shot === -1) { const pb = $("[data-play]", viewer); if (pb) pb.click(); } else openZoom(); return; }   // a tap on the photo makes it big; on the video's poster it plays
   if (e.target.closest("[data-play]")) { state.vplay = true; showViewer(false); const vf = $("video.v-frame", viewer); if (vf) vf.focus({ preventScroll: true }); return; }
