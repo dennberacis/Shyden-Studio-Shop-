@@ -363,7 +363,7 @@ function cleanProduct(raw) {
   return {
     name: text(r.name, 80), price: num(r.price), category: text(r.category, 40) || "Others", desc: text(r.desc, 240),
     designRow: text(r.designRow, 40), photo: safeImg(r.photo), soldOut: r.soldOut === true, hidden: r.hidden === true, createdAt: millis(r.createdAt),
-    video: text(r.video, 300), angles: whole(r.angles, MAX_ANGLES), clip: whole(r.clip, MAX_CLIP_PARTS), clipType: CLIP_TYPES.includes(r.clipType) ? r.clipType : "", updatedAt: millis(r.updatedAt)
+    video: text(r.video, 300), angles: whole(r.angles, MAX_ANGLES), hq: r.hq === true, clip: whole(r.clip, MAX_CLIP_PARTS), clipType: CLIP_TYPES.includes(r.clipType) ? r.clipType : "", updatedAt: millis(r.updatedAt)
   };
 }
 /* The extra photos (angles) of one product live in their own small document, settings/media_<product id>, so the list of designs stays light.
@@ -371,7 +371,7 @@ function cleanProduct(raw) {
 const MAX_ANGLES = 4;
 /* A video picked from the phone's album is shrunk to a small clip and kept as text in a few small documents,
    settings/media_<product id>_v0, _v1 ...  (one document can hold only 1 MB). The product only remembers how many parts there are. */
-const MAX_CLIP_PARTS = 6, CLIP_PART = 700000, CLIP_TYPES = ["video/mp4", "video/webm"];
+const MAX_CLIP_PARTS = 9, CLIP_PART = 700000, CLIP_TYPES = ["video/mp4", "video/webm"];
 const clipPath = (id, k) => `settings/media_${id}_v${k}`;
 function clipBlob(parts, type) {      // parts: the text of each document, in order. Anything odd throws.
   if (!CLIP_TYPES.includes(type) || !parts.length || parts.length > MAX_CLIP_PARTS) throw new Error("bad clip");
@@ -381,6 +381,8 @@ function clipBlob(parts, type) {      // parts: the text of each document, in or
   return new Blob([bytes], { type });
 }
 const mediaPath = (id) => `settings/media_${id}`;
+/* The sharp version of the main photo is kept beside the angles (field "full"); the list of designs only carries the small one. */
+const cleanFull = (raw) => (raw ? safeImg(raw.full) : "");
 const cleanMedia = (raw) => ((raw && Array.isArray(raw.photos) ? raw.photos : []).slice(0, MAX_ANGLES).map(safeImg).filter(Boolean));
 /* The video of a product. One of: a YouTube link (plays inside the page), a video file kept next to the pages (plays inside the page),
    or any other https link (opens in a new tab). Anything else, javascript: and http: links included, is no video at all. */
@@ -780,11 +782,11 @@ document.addEventListener("change", async (e) => {
 });
 
 let clip = { mode: "none" };   // none, keep (the saved one), new (just shrunk), busy (shrinking now), failed, removed
-let editPhoto = "", editAngles = [], anglesDirty = false, anglesState = "ready";   // ready, loading, or failed (then the other photos are left as they are)
+let editPhoto = "", editFull = "", fullDirty = false, editAngles = [], anglesDirty = false, anglesState = "ready";   // ready, loading, or failed (then the other photos are left as they are)
 function openProduct(id) {
-  const p = id ? state.products.get(id) : { name: "", price: "", category: "", designRow: "", desc: "", photo: "", video: "", angles: 0, clip: 0, clipType: "", soldOut: false, hidden: false };
+  const p = id ? state.products.get(id) : { name: "", price: "", category: "", designRow: "", desc: "", photo: "", video: "", angles: 0, hq: false, clip: 0, clipType: "", soldOut: false, hidden: false };
   if (!p) return;
-  editPhoto = p.photo; editAngles = []; anglesDirty = false; anglesState = id && p.angles ? "loading" : "ready";
+  editPhoto = p.photo; editFull = ""; fullDirty = false; editAngles = []; anglesDirty = false; anglesState = id && (p.angles || p.hq) ? "loading" : "ready";
   stopClip(); clip = id && p.clip && p.clipType ? { mode: "keep", parts: p.clip, type: p.clipType } : { mode: "none" };
   const cats = [...new Set([...state.products.values()].map((x) => x.category))];
   const rowNames = [...new Set([...state.products.values()].map((x) => x.designRow).filter(Boolean))].sort((a, b) => a.localeCompare(b));
@@ -800,7 +802,7 @@ function openProduct(id) {
         <div class="field"><label for="p-cat">Category</label><input type="text" id="p-cat" list="cats" maxlength="40" value="${esc(p.category === "Others" && !id ? "" : p.category)}" placeholder="Keychains"><datalist id="cats">${cats.map((c) => `<option value="${esc(c)}">`).join("")}</datalist></div></div>
       <div class="field"><label for="p-row">Design row (optional)</label><input type="text" id="p-row" list="rownames" maxlength="40" value="${esc(p.designRow)}" placeholder="Mushroom"><datalist id="rownames">${rowNames.map((c) => `<option value="${esc(c)}">`).join("")}</datalist><span class="hint">On the Collection page's "Custom design" view, pieces with the same row name sit together in one row you can swipe. Leave it empty to use the first words of the name.</span></div>
       <div class="field"><span class="lbl">Video from your album (optional, 1 per product)</span><div id="p-clip" aria-live="polite"></div>
-        <input type="file" id="p-clipfile" accept="video/*" hidden><span class="hint">Pick a video up to 30 seconds. It is shrunk to a small size so it fits your free shop storage, and the shrinking takes about as long as the video. Keep this screen open until it says ready.</span></div>
+        <input type="file" id="p-clipfile" accept="video/*" hidden><span class="hint">Pick a video up to 30 seconds. It is shrunk to fit your free shop storage (shorter videos stay sharper), and the shrinking takes about as long as the video. Keep this screen open until it says ready.</span></div>
       <div class="field"><label for="p-video">Or use a video link (optional)</label><input type="text" id="p-video" inputmode="url" autocapitalize="off" maxlength="300" value="${esc(p.video)}" placeholder="YouTube or Facebook link"><span class="hint" id="p-video-note" aria-live="polite"></span>
         <span class="hint">A YouTube link plays inside your shop (set the video to Unlisted). Any other https link, like Facebook, opens when customers tap it.</span></div>
       <div class="field"><label for="p-desc">Short description (optional)</label><textarea id="p-desc" maxlength="240" rows="3">${esc(p.desc)}</textarea></div>
@@ -811,7 +813,7 @@ function openProduct(id) {
       ${id ? '<button type="button" class="btn danger block" id="p-del">Delete product</button>' : ""}
     </form>`);
   drawThumb(); drawAngles(); drawClip(); videoNote();
-  if (id && p.angles) db.doc(mediaPath(id)).get().then((snap) => { editAngles = snap.exists ? cleanMedia(snap.data()) : []; anglesState = "ready"; drawAngles(); },
+  if (id && (p.angles || p.hq)) db.doc(mediaPath(id)).get().then((snap) => { editAngles = snap.exists ? cleanMedia(snap.data()) : []; editFull = snap.exists ? cleanFull(snap.data()) : ""; anglesState = "ready"; drawAngles(); },
     () => { anglesState = "failed"; drawAngles(); });
   $("#p-video").addEventListener("input", videoNote);
   $("#p-clip").addEventListener("click", (ev) => {
@@ -826,19 +828,28 @@ function openProduct(id) {
     const rm = ev.target.closest("[data-rm]"); if (rm) { editAngles.splice(Number(rm.dataset.rm), 1); anglesDirty = true; drawAngles(); }
   });
   $("#p-pick").onclick = () => $("#p-photo").click();
-  $("#p-clear").onclick = () => { editPhoto = ""; drawThumb(); };
+  $("#p-clear").onclick = () => { editPhoto = ""; if (anglesState === "ready" && editFull) { editFull = ""; fullDirty = true; } drawThumb(); };
   $("#p-del") && ($("#p-del").onclick = (ev) => confirmTap(ev.currentTarget, "Tap again to delete", async () => { try { await db.doc(`products/${id}`).delete(); db.doc(mediaPath(id)).delete().catch(() => {}); for (let k = 0; k < (state.products.get(id) || {}).clip; k++) db.doc(clipPath(id, k)).delete().catch(() => {}); closeSheet(); toast("Product deleted", 2000); } catch (err) { toast(friendlyError(err), 4000); } }));
   $("#p-form").addEventListener("submit", saveProduct);
 }
 const drawThumb = () => { const t = $("#p-thumb"); if (t) t.innerHTML = editPhoto ? `<img src="${editPhoto}" alt="" style="width:100%;height:100%;object-fit:cover;display:block">` : `<div class="photo-ph">${svg("yarn", 32)}</div>`; };
-async function shrink(file) {
+async function shrink(file) {   // the small picture shown in the list of designs
   let url = await resizeFile(file, 520, 0.72);
   if (url.length > 180000) url = await resizeFile(file, 400, 0.6);
   return url;
 }
+/* The sharp pictures are only downloaded when a customer opens a design, so the list stays quick. Each step down is used only if the picture is still too big. */
+const SHARP_LIMIT = 940000;   // one document can hold about 1 MB: the sharp main photo and every angle share it
+async function sharp(file, steps, limit) {
+  let url = "";
+  for (const [edge, q] of steps) { url = await resizeFile(file, edge, q); if (url.length <= limit) break; }
+  return url;
+}
+const sharpMain = (file) => sharp(file, [[1100, 0.8], [900, 0.74], [760, 0.7], [640, 0.65]], 260000);
+const sharpAngle = (file) => sharp(file, [[1000, 0.78], [840, 0.72], [700, 0.66], [600, 0.6]], 170000);
 /* ---------- a video from the album, shrunk to a small clip ----------
    The video is played (unheard) into a small canvas and filmed again by the browser at a low bit rate, so it fits the free storage. */
-const CLIP_SECONDS = 30, CLIP_TARGET_BYTES = 2400000, CLIP_SIDE = 640;
+const CLIP_SECONDS = 30, CLIP_TARGET_BYTES = 3600000, CLIP_SIDE = 960;
 let clipRun = null;
 const clipOk = () => typeof MediaRecorder !== "undefined" && typeof HTMLCanvasElement !== "undefined" && !!HTMLCanvasElement.prototype.captureStream;
 function clipMime() { for (const m of ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"]) { try { if (MediaRecorder.isTypeSupported(m)) return m; } catch (e) { /* next */ } } return ""; }
@@ -860,8 +871,8 @@ function shrinkVideo(file, ui) {
       const cv = ui.canvas; cv.width = w; cv.height = h; const g = cv.getContext("2d");
       const stream = cv.captureStream(24);
       try { actx = new (window.AudioContext || window.webkitAudioContext)(); const s = actx.createMediaElementSource(v), d = actx.createMediaStreamDestination(); s.connect(d); d.stream.getAudioTracks().forEach((t) => stream.addTrack(t)); } catch (e) { actx = null; }
-      const mime = clipMime(), vbps = Math.max(250000, Math.min(900000, Math.floor(CLIP_TARGET_BYTES * 8 / secs) - 48000)), chunks = [];
-      try { rec = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), videoBitsPerSecond: vbps, audioBitsPerSecond: 48000 }); } catch (e) { fail("This browser can't shrink videos. Use a video link instead."); return; }
+      const mime = clipMime(), vbps = Math.max(250000, Math.min(1800000, Math.floor(CLIP_TARGET_BYTES * 8 / secs) - 64000)), chunks = [];
+      try { rec = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), videoBitsPerSecond: vbps, audioBitsPerSecond: 64000 }); } catch (e) { fail("This browser can't shrink videos. Use a video link instead."); return; }
       rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
       rec.onerror = () => fail("The video could not be shrunk. Try another one, or use a link instead.");
       rec.onstop = () => {
@@ -935,15 +946,22 @@ async function pickAngles(input) {
   for (const file of files) {
     if (editAngles.length >= MAX_ANGLES) { toast(`Up to ${MAX_ANGLES} angle photos.`, 3000); break; }
     try {
-      const url = await shrink(file);
-      if (editAngles.reduce((n, a) => n + a.length, 0) + url.length > 800000) { toast("Too much picture data for one product. Remove a photo first.", 4500); break; }
+      const url = await sharpAngle(file);
+      if (editFull.length + editAngles.reduce((n, a) => n + a.length, 0) + url.length > SHARP_LIMIT) { toast("Too much picture data for one product. Remove a photo first.", 4500); break; }
       editAngles.push(url); added++; anglesDirty = true; drawAngles();
     } catch (err) { toast(friendlyError(err), 4000); break; }
   }
 }
 async function pickPhoto(input) {
   const file = input.files[0]; input.value = ""; if (!file) return;
-  try { editPhoto = await shrink(file); drawThumb(); } catch (err) { toast(friendlyError(err), 4000); }
+  try {
+    editPhoto = await shrink(file); drawThumb();
+    if (anglesState === "ready") {   // the sharp copy (not when the other photos could not load: that would erase them)
+      const big = await sharpMain(file);
+      if (big.length + editAngles.reduce((n, a) => n + a.length, 0) <= SHARP_LIMIT) { editFull = big; fullDirty = true; }
+      else toast("The angle photos take most of the space, so this photo stays at normal sharpness. Remove an angle to make it sharper.", 5500);
+    }
+  } catch (err) { toast(friendlyError(err), 4000); }
 }
 async function saveProduct(e) {
   e.preventDefault();
@@ -970,9 +988,9 @@ async function saveProduct(e) {
       parts = 0; type = "";
     }
     data.clip = parts; data.clipType = type;
-    if (anglesDirty) {      // the other photos are only written when you changed them
-      if (editAngles.length) await db.doc(mediaPath(ref.id)).set({ photos: editAngles, updatedAt: Date.now() }); else await db.doc(mediaPath(ref.id)).delete();
-      data.angles = editAngles.length;
+    if (anglesDirty || fullDirty) {      // the other photos and the sharp main photo are only written when you changed them
+      if (editAngles.length || editFull) await db.doc(mediaPath(ref.id)).set({ photos: editAngles, full: editFull, updatedAt: Date.now() }); else await db.doc(mediaPath(ref.id)).delete();
+      data.angles = editAngles.length; data.hq = !!editFull;
     }
     if (id) await ref.update(data); else await ref.set({ ...data, angles: data.angles || 0, createdAt: Date.now() });
     closeSheet(); toast("Saved", 1800);

@@ -450,7 +450,7 @@ function cleanProduct(raw) {
   return {
     name: text(r.name, 80), price: num(r.price), category: text(r.category, 40) || "Others", desc: text(r.desc, 240),
     designRow: text(r.designRow, 40), photo: safeImg(r.photo), soldOut: r.soldOut === true, hidden: r.hidden === true, createdAt: millis(r.createdAt),
-    video: text(r.video, 300), angles: whole(r.angles, MAX_ANGLES), clip: whole(r.clip, MAX_CLIP_PARTS), clipType: CLIP_TYPES.includes(r.clipType) ? r.clipType : "", updatedAt: millis(r.updatedAt)
+    video: text(r.video, 300), angles: whole(r.angles, MAX_ANGLES), hq: r.hq === true, clip: whole(r.clip, MAX_CLIP_PARTS), clipType: CLIP_TYPES.includes(r.clipType) ? r.clipType : "", updatedAt: millis(r.updatedAt)
   };
 }
 /* The extra photos (angles) of one product live in their own small document, settings/media_<product id>, so the list of designs stays light.
@@ -458,7 +458,7 @@ function cleanProduct(raw) {
 const MAX_ANGLES = 4;
 /* A video picked from the phone's album is shrunk to a small clip and kept as text in a few small documents,
    settings/media_<product id>_v0, _v1 ...  (one document can hold only 1 MB). The product only remembers how many parts there are. */
-const MAX_CLIP_PARTS = 6, CLIP_PART = 700000, CLIP_TYPES = ["video/mp4", "video/webm"];
+const MAX_CLIP_PARTS = 9, CLIP_PART = 700000, CLIP_TYPES = ["video/mp4", "video/webm"];
 const clipPath = (id, k) => `settings/media_${id}_v${k}`;
 function clipBlob(parts, type) {      // parts: the text of each document, in order. Anything odd throws.
   if (!CLIP_TYPES.includes(type) || !parts.length || parts.length > MAX_CLIP_PARTS) throw new Error("bad clip");
@@ -468,6 +468,8 @@ function clipBlob(parts, type) {      // parts: the text of each document, in or
   return new Blob([bytes], { type });
 }
 const mediaPath = (id) => `settings/media_${id}`;
+/* The sharp version of the main photo is kept beside the angles (field "full"); the list of designs only carries the small one. */
+const cleanFull = (raw) => (raw ? safeImg(raw.full) : "");
 const cleanMedia = (raw) => ((raw && Array.isArray(raw.photos) ? raw.photos : []).slice(0, MAX_ANGLES).map(safeImg).filter(Boolean));
 /* The video of a product. One of: a YouTube link (plays inside the page), a video file kept next to the pages (plays inside the page),
    or any other https link (opens in a new tab). Anything else, javascript: and http: links included, is no video at all. */
@@ -566,7 +568,7 @@ function listen() {
   db.collection("products").onSnapshot((snap) => {
     state.products = new Map(); snap.forEach((d) => { const p = cleanProduct(d.data()); if (p.name && p.price > 0) state.products.set(d.id, p); });
     state.loaded = true; state.problem = ""; clearTimeout(loadTimer);
-    const sig = JSON.stringify([...state.products].map(([id, p]) => [id, p.name, p.price, p.category, p.designRow, p.desc, p.soldOut, p.hidden, p.createdAt, p.photo.length, p.photo.slice(-24), p.video, p.angles, p.clip, p.clipType, p.updatedAt]));
+    const sig = JSON.stringify([...state.products].map(([id, p]) => [id, p.name, p.price, p.category, p.designRow, p.desc, p.soldOut, p.hidden, p.createdAt, p.photo.length, p.photo.slice(-24), p.video, p.angles, p.hq, p.clip, p.clipType, p.updatedAt]));
     if (sig !== state.sig) { state.sig = sig; render(); syncViewer(); }
   }, (err) => {
     clearTimeout(loadTimer);
@@ -748,11 +750,11 @@ function openViewer(id) {
 /* The extra photos (angles) of a design are fetched the first time its picture is opened, then kept. The video is only loaded when it is tapped. */
 let lastViewerHtml = "";
 function loadMedia(id, p) {
-  if (!p.angles) return;
-  const key = `${p.updatedAt}:${p.angles}`, had = state.media.get(id);
+  if (!p.angles && !p.hq) return;
+  const key = `${p.updatedAt}:${p.angles}:${p.hq}`, had = state.media.get(id);
   if (had && had.key === key) return;
-  const entry = { key, status: "loading", photos: [] }; state.media.set(id, entry);
-  db.doc(mediaPath(id)).get().then((snap) => { entry.photos = snap.exists ? cleanMedia(snap.data()) : []; entry.status = "ok"; }, () => { entry.status = "none"; })
+  const entry = { key, status: "loading", photos: [], full: "" }; state.media.set(id, entry);
+  db.doc(mediaPath(id)).get().then((snap) => { entry.photos = snap.exists ? cleanMedia(snap.data()) : []; entry.full = snap.exists ? cleanFull(snap.data()) : ""; entry.status = "ok"; }, () => { entry.status = "none"; })
     .then(() => { if (state.media.get(id) === entry && isOpen() && state.open === id) showViewer(false); });
 }
 /* A video from the album: its parts are fetched only when the Video tile is tapped, joined into one file in memory, and played from there. */
@@ -786,7 +788,8 @@ function showViewer(focusClose) {
   if (state.shot === null || state.shot > slots || (state.shot === -1 && !vid)) state.shot = vid ? -1 : 0;   // a design with a video opens on the video
   const playing = state.shot === -1 && state.vplay && vid && vid.kind !== "link";                              // it only plays after a tap: no autoplay
   if (playing && vid.kind === "clip") loadClip(p.id, p);
-  const shotImg = state.shot > 0 && angles ? angles[state.shot - 1] : p.photo;
+  const mainImg = media && media.status === "ok" && media.full ? media.full : p.photo;                      // the sharp photo, once it has arrived
+  const shotImg = state.shot > 0 && angles ? angles[state.shot - 1] : mainImg;
   const poster = shotImg ? `<img src="${shotImg}" alt="${esc(p.name)}${state.shot > 0 ? `, angle ${state.shot}` : ""}">` : `<div class="photo-ph">${svg("yarn", 72)}</div>`;
   const onVideo = state.shot === -1 && vid && !playing;
   const playBtn = !onVideo ? "" : vid.kind === "link"
@@ -856,7 +859,7 @@ function openZoom(custom) {
   else {
     const raw = state.products.get(state.open); if (!raw) return;
     const m = state.media.get(state.open), angles = m && m.status === "ok" ? m.photos : [];
-    list = (raw.photo ? [raw.photo] : []).concat(angles); at = state.shot > 0 ? state.shot - (raw.photo ? 0 : 1) : 0; alt = raw.name;
+    list = (raw.photo ? [m && m.status === "ok" && m.full ? m.full : raw.photo] : []).concat(angles); at = state.shot > 0 ? state.shot - (raw.photo ? 0 : 1) : 0; alt = raw.name;
   }
   if (!list.length) return;
   zoomList = list; zoomAlt = alt || ""; zoomAt = Math.min(Math.max(at, 0), list.length - 1); zoomFrom = document.activeElement;
