@@ -266,12 +266,22 @@ async function copyText(value) {
   } catch (e) { return false; }
 }
 
-/* "shydenstudio", "m.me/shydenstudio" or a Facebook page address all become a Messenger link. Only https is used. */
+/* "shydenstudio", "m.me/shydenstudio", a page address or a profile number all become a Messenger chat link.
+   A Facebook "share" link cannot be turned into a chat, so it stays a link to the page. Only https is used. */
+const FB_NOT_A_NAME = /^(?:share|people|pages|p|profile\.php|groups|watch|events|story\.php|permalink\.php|photo|photo\.php|photos|reel|reels|videos|login|l\.php|sharer|sharer\.php|dialog|plugins|messages|marketplace|stories|hashtag|public|gaming)$/i;
 function messengerUrl(value) {
   let v = String(value ?? "").trim();
   if (!v) return "";
-  const fb = v.match(/^https?:\/\/(?:www\.|m\.)?(?:facebook|fb)\.com\/([^/?#]+)/i);
-  if (fb && fb[1].toLowerCase() !== "profile.php") return `https://m.me/${encodeURIComponent(fb[1])}`;
+  const fb = v.match(/^https?:\/\/(?:www\.|m\.|web\.|mbasic\.)?(?:facebook|fb)\.com\/([^?#]*)(\?[^#]*)?/i);
+  if (fb) {
+    const parts = fb[1].split("/").filter(Boolean), first = (parts[0] || "").toLowerCase();
+    const tail = (t) => (String(t).match(/(\d{8,25})$/) || [])[1];
+    if (first === "profile.php") { const id = new URLSearchParams(fb[2] || "").get("id") || ""; return /^\d{8,25}$/.test(id) ? `https://m.me/${id}` : ""; }
+    if (first === "people" || first === "pages") { const id = parts.slice(1).map(tail).filter(Boolean).pop(); if (id) return `https://m.me/${id}`; }
+    if (first === "p" && parts[1] && tail(parts[1])) return `https://m.me/${tail(parts[1])}`;
+    if (first && !FB_NOT_A_NAME.test(first)) { const id = parts[0].match(/-(\d{8,25})$/); return `https://m.me/${id ? id[1] : encodeURIComponent(parts[0])}`; }
+    return v.replace(/^http:\/\//i, "https://");    // a share link or a messages link: keep it as it is
+  }
   if (/^https:\/\//i.test(v)) return v;
   if (/^http:\/\//i.test(v)) return "";
   v = v.replace(/^@/, "").replace(/^(?:www\.)?m\.me\//i, "");
@@ -1130,7 +1140,7 @@ function renderSettings(main) {
       <h2 style="margin-top:6px">Payment and contact</h2>
       <div class="two"><div class="field"><label for="s-gn">GCash number</label><input type="tel" id="s-gn" maxlength="30" inputmode="tel" value="${esc(s.gcashNumber)}" placeholder="09xx xxx xxxx"></div>
         <div class="field"><label for="s-gname">GCash account name</label><input type="text" id="s-gname" maxlength="60" value="${esc(s.gcashName)}"></div></div>
-      <div class="field"><label for="s-fb">Messenger</label><input type="text" id="s-fb" maxlength="200" value="${esc(s.messenger)}" placeholder="Your Facebook page name, like shydenstudio"><span class="hint">Customers get a button to message you with their order details.</span></div>
+      <div class="field"><label for="s-fb">Messenger</label><input type="text" id="s-fb" maxlength="200" value="${esc(s.messenger)}" placeholder="Your page name, like shydenstudio" autocapitalize="none" autocomplete="off" spellcheck="false"><span class="hint" id="s-fb-note"></span><span class="hint">Type your Facebook page name (the part after facebook.com/ on your page) and customers open your Messenger chat directly. Find it in your page under Settings, then Page info, then Username.</span></div>
       <h2 style="margin-top:6px">Pickup and delivery</h2>
       <div class="field"><label for="s-pick">Pickup note</label><input type="text" id="s-pick" maxlength="200" value="${esc(s.pickupNote)}" placeholder="Where and when customers can pick up"></div>
       <div class="two"><div class="field"><label for="s-fee">Delivery fee (₱)</label><input type="number" id="s-fee" min="0" step="1" inputmode="decimal" value="${s.deliveryFee || ""}" placeholder="0"></div>
@@ -1147,6 +1157,10 @@ function renderSettings(main) {
     <div class="card sect"><h2>This device</h2>
       <label class="check"><input type="checkbox" id="s-wake"${wakeOn ? " checked" : ""}> Keep the screen on while this page is open</label>
       <p class="small muted">New orders only beep while this page is open. Leave it open on a phone or tablet at your workspace.</p></div>`;
+  const fbNote = () => { const v = $("#s-fb").value.trim(), u = messengerUrl(v), n = $("#s-fb-note");
+    n.textContent = !v ? "" : !u ? "That doesn't look like a page name or a Facebook link." : /^https:\/\/m\.me\//i.test(u) ? "Opens your Messenger chat: " + u.replace("https://", "") : "This opens your Facebook page, not the chat. For the chat, type your page name instead.";
+    n.style.color = v && !u ? "var(--bad, #b3261e)" : ""; };
+  $("#s-fb").addEventListener("input", fbNote); fbNote();
   $("#set-form").addEventListener("submit", saveSettings);
   $("#s-wake").addEventListener("change", (e) => { wakeOn = e.target.checked; LS.set("shop-admin-wake", wakeOn); keepAwake(); });
 }

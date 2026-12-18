@@ -267,6 +267,7 @@ const ICON = {
   check: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>',
   copy: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>',
   chat: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.800 7L4 20l1.100-3.800A8 8 0 1 1 20 12z"/></svg>',
+  play: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.500v13a1 1 0 0 0 1.500.860l10.500-6.500a1 1 0 0 0 0-1.720L9.500 4.640A1 1 0 0 0 8 5.500z"/></svg>',
   photo: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.800"/><path d="M21 16l-5-5-9 9"/></svg>',
   down: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>',
   bell: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.500 2h-15L6 17z"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>',
@@ -291,12 +292,22 @@ async function copyText(value) {
   } catch (e) { return false; }
 }
 
-/* "shydenstudio", "m.me/shydenstudio" or a Facebook page address all become a Messenger link. Only https is used. */
+/* "shydenstudio", "m.me/shydenstudio", a page address or a profile number all become a Messenger chat link.
+   A Facebook "share" link cannot be turned into a chat, so it stays a link to the page. Only https is used. */
+const FB_NOT_A_NAME = /^(?:share|people|pages|p|profile\.php|groups|watch|events|story\.php|permalink\.php|photo|photo\.php|photos|reel|reels|videos|login|l\.php|sharer|sharer\.php|dialog|plugins|messages|marketplace|stories|hashtag|public|gaming)$/i;
 function messengerUrl(value) {
   let v = String(value ?? "").trim();
   if (!v) return "";
-  const fb = v.match(/^https?:\/\/(?:www\.|m\.)?(?:facebook|fb)\.com\/([^/?#]+)/i);
-  if (fb && fb[1].toLowerCase() !== "profile.php") return `https://m.me/${encodeURIComponent(fb[1])}`;
+  const fb = v.match(/^https?:\/\/(?:www\.|m\.|web\.|mbasic\.)?(?:facebook|fb)\.com\/([^?#]*)(\?[^#]*)?/i);
+  if (fb) {
+    const parts = fb[1].split("/").filter(Boolean), first = (parts[0] || "").toLowerCase();
+    const tail = (t) => (String(t).match(/(\d{8,25})$/) || [])[1];
+    if (first === "profile.php") { const id = new URLSearchParams(fb[2] || "").get("id") || ""; return /^\d{8,25}$/.test(id) ? `https://m.me/${id}` : ""; }
+    if (first === "people" || first === "pages") { const id = parts.slice(1).map(tail).filter(Boolean).pop(); if (id) return `https://m.me/${id}`; }
+    if (first === "p" && parts[1] && tail(parts[1])) return `https://m.me/${tail(parts[1])}`;
+    if (first && !FB_NOT_A_NAME.test(first)) { const id = parts[0].match(/-(\d{8,25})$/); return `https://m.me/${id ? id[1] : encodeURIComponent(parts[0])}`; }
+    return v.replace(/^http:\/\//i, "https://");    // a share link or a messages link: keep it as it is
+  }
   if (/^https:\/\//i.test(v)) return v;
   if (/^http:\/\//i.test(v)) return "";
   v = v.replace(/^@/, "").replace(/^(?:www\.)?m\.me\//i, "");
@@ -363,7 +374,9 @@ const DEFAULTS = {
   name: "Shyden Studio", tagline: "Handmade crochet keychains, hairclips and more", announcement: "",
   closed: false, closedMsg: "We're taking a short break. You can still look around.",
   gcashNumber: "", gcashName: "", messenger: "", deliveryFee: 0, deliveryNote: "", pickupNote: "",
-  customOn: true, customNote: ""
+  customOn: true, customNote: "",
+  collectionOrder: "Keychains, Plushies, Hairclips",   /* the Collection page lists these first, in this order */
+  designOrder: ""                                      /* "Custom design" rows pinned to the top, in this order (empty: every row goes A to Z) */
 };
 function cleanSettings(raw) {
   const r = raw && typeof raw === "object" ? raw : {};
@@ -376,15 +389,55 @@ function cleanSettings(raw) {
     gcashNumber: text(r.gcashNumber, 30), gcashName: text(r.gcashName, 60),
     messenger: text(r.messenger, 200),
     deliveryFee: num(r.deliveryFee), deliveryNote: text(r.deliveryNote, 200), pickupNote: text(r.pickupNote, 200),
-    customOn: r.customOn !== false, customNote: text(r.customNote, 300)
+    customOn: r.customOn !== false, customNote: text(r.customNote, 300),
+    collectionOrder: r.collectionOrder === undefined ? DEFAULTS.collectionOrder : text(r.collectionOrder, 200),
+    designOrder: r.designOrder === undefined ? DEFAULTS.designOrder : text(r.designOrder, 200)
   };
 }
 function cleanProduct(raw) {
   const r = raw && typeof raw === "object" ? raw : {};
   return {
     name: text(r.name, 80), price: num(r.price), category: text(r.category, 40) || "Others", desc: text(r.desc, 240),
-    photo: safeImg(r.photo), soldOut: r.soldOut === true, hidden: r.hidden === true, createdAt: millis(r.createdAt)
+    designRow: text(r.designRow, 40), photo: safeImg(r.photo), soldOut: r.soldOut === true, hidden: r.hidden === true, createdAt: millis(r.createdAt),
+    video: text(r.video, 300), angles: whole(r.angles, MAX_ANGLES), hq: r.hq === true, clip: whole(r.clip, MAX_CLIP_PARTS), clipType: CLIP_TYPES.includes(r.clipType) ? r.clipType : "", updatedAt: millis(r.updatedAt)
   };
+}
+/* The extra photos (angles) of one product live in their own small document, settings/media_<product id>, so the list of designs stays light.
+   Nobody but the shop owner can write it, and every picture still has to be a plain embedded image. */
+/* Variant photos (other colors or looks of a product): the first 4 live beside the sharp main photo in settings/media_<id>, the next ones in settings/media_<id>_m1, _m2, 4 per document, because one document holds only about 1 MB. */
+const MAX_ANGLES = 12, ANGLE_CHUNK = 4;
+/* A video picked from the phone's album is shrunk to a small clip and kept as text in a few small documents,
+   settings/media_<product id>_v0, _v1 ...  (one document can hold only 1 MB). The product only remembers how many parts there are. */
+const MAX_CLIP_PARTS = 9, CLIP_PART = 700000, CLIP_TYPES = ["video/mp4", "video/webm"];
+const clipPath = (id, k) => `settings/media_${id}_v${k}`;
+function clipBlob(parts, type) {      // parts: the text of each document, in order. Anything odd throws.
+  if (!CLIP_TYPES.includes(type) || !parts.length || parts.length > MAX_CLIP_PARTS) throw new Error("bad clip");
+  const bin = parts.map((t) => { if (typeof t !== "string" || t.length > CLIP_PART || !/^[A-Za-z0-9+/]*={0,2}$/.test(t)) throw new Error("bad clip"); return atob(t); });
+  const bytes = new Uint8Array(bin.reduce((n, b) => n + b.length, 0)); let at = 0;
+  for (const b of bin) for (let i = 0; i < b.length; i++) bytes[at++] = b.charCodeAt(i);
+  return new Blob([bytes], { type });
+}
+const mediaPath = (id) => `settings/media_${id}`;
+const mediaMore = (id, k) => `settings/media_${id}_m${k}`;
+const moreDocs = (n) => Math.max(0, Math.ceil(n / ANGLE_CHUNK) - 1);   // extra documents needed for n variant photos
+/* The sharp version of the main photo is kept beside the angles (field "full"); the list of designs only carries the small one. */
+const cleanFull = (raw) => (raw ? safeImg(raw.full) : "");
+const cleanMedia = (raw) => ((raw && Array.isArray(raw.photos) ? raw.photos : []).slice(0, MAX_ANGLES).map(safeImg).filter(Boolean));
+/* The video of a product. One of: a YouTube link (plays inside the page), a video file kept next to the pages (plays inside the page),
+   or any other https link (opens in a new tab). Anything else, javascript: and http: links included, is no video at all. */
+function videoOf(raw) {
+  const s = String(raw == null ? "" : raw).trim();
+  if (!s || s.length > 300) return null;
+  if (/^[A-Za-z0-9_][A-Za-z0-9_ .-]{0,80}\.(mp4|webm|mov|m4v)$/i.test(s)) return { kind: "file", src: s };
+  let u = null;
+  try { u = new URL(/^[a-z][a-z0-9+.-]*:/i.test(s) ? s : `https://${s}`); } catch (e) { return null; }
+  if (u.protocol !== "https:" || !u.hostname.includes(".") || u.username || u.password) return null;
+  const host = u.hostname.toLowerCase().replace(/^(www|m|music)\./, ""), seg = u.pathname.split("/").filter(Boolean);
+  if (host === "youtu.be" || host === "youtube.com" || host === "youtube-nocookie.com") {
+    const id = host === "youtu.be" ? seg[0] : seg[0] === "watch" ? u.searchParams.get("v") : ["shorts", "embed", "live", "v"].includes(seg[0]) ? seg[1] : "";
+    return /^[\w-]{11}$/.test(id || "") ? { kind: "yt", id } : null;
+  }
+  return { kind: "link", href: u.href, host };
 }
 function cleanOrder(raw) {
   const r = raw && typeof raw === "object" ? raw : {};
@@ -410,6 +463,20 @@ function cleanOrder(raw) {
 /* what the customer owes: the cart total, or the quote for a custom piece (0 until a quote is sent) */
 const amountOf = (o) => (o.kind === "custom" ? o.quote : o.total);
 const itemsText = (o) => (o.kind === "custom" ? o.custom.design : o.items.map((i) => `${i.qty}× ${i.name}`).join(", "));
+
+/* Happy customers: one document (settings/happy) holds up to 12 photos and thank-you notes that the owner added.
+   Each one needs a photo or a message. Pictures only pass if they are real jpeg, png or webp data. */
+const MAX_HAPPY = 12;
+function cleanHappy(raw) {
+  const arr = raw && typeof raw === "object" && Array.isArray(raw.items) ? raw.items : [], out = [];
+  for (const r of arr) {
+    if (!r || typeof r !== "object") continue;
+    const it = { id: text(r.id, 24) || `h${out.length}`, name: text(r.name, 40), text: text(r.text, 200), photo: safeImg(r.photo) };
+    if (it.text || it.photo) out.push(it);
+    if (out.length >= MAX_HAPPY) break;
+  }
+  return out;
+}
 
 </script>
 <script>

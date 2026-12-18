@@ -353,12 +353,22 @@ async function copyText(value) {
   } catch (e) { return false; }
 }
 
-/* "shydenstudio", "m.me/shydenstudio" or a Facebook page address all become a Messenger link. Only https is used. */
+/* "shydenstudio", "m.me/shydenstudio", a page address or a profile number all become a Messenger chat link.
+   A Facebook "share" link cannot be turned into a chat, so it stays a link to the page. Only https is used. */
+const FB_NOT_A_NAME = /^(?:share|people|pages|p|profile\.php|groups|watch|events|story\.php|permalink\.php|photo|photo\.php|photos|reel|reels|videos|login|l\.php|sharer|sharer\.php|dialog|plugins|messages|marketplace|stories|hashtag|public|gaming)$/i;
 function messengerUrl(value) {
   let v = String(value ?? "").trim();
   if (!v) return "";
-  const fb = v.match(/^https?:\/\/(?:www\.|m\.)?(?:facebook|fb)\.com\/([^/?#]+)/i);
-  if (fb && fb[1].toLowerCase() !== "profile.php") return `https://m.me/${encodeURIComponent(fb[1])}`;
+  const fb = v.match(/^https?:\/\/(?:www\.|m\.|web\.|mbasic\.)?(?:facebook|fb)\.com\/([^?#]*)(\?[^#]*)?/i);
+  if (fb) {
+    const parts = fb[1].split("/").filter(Boolean), first = (parts[0] || "").toLowerCase();
+    const tail = (t) => (String(t).match(/(\d{8,25})$/) || [])[1];
+    if (first === "profile.php") { const id = new URLSearchParams(fb[2] || "").get("id") || ""; return /^\d{8,25}$/.test(id) ? `https://m.me/${id}` : ""; }
+    if (first === "people" || first === "pages") { const id = parts.slice(1).map(tail).filter(Boolean).pop(); if (id) return `https://m.me/${id}`; }
+    if (first === "p" && parts[1] && tail(parts[1])) return `https://m.me/${tail(parts[1])}`;
+    if (first && !FB_NOT_A_NAME.test(first)) { const id = parts[0].match(/-(\d{8,25})$/); return `https://m.me/${id ? id[1] : encodeURIComponent(parts[0])}`; }
+    return v.replace(/^http:\/\//i, "https://");    // a share link or a messages link: keep it as it is
+  }
   if (/^https:\/\//i.test(v)) return v;
   if (/^http:\/\//i.test(v)) return "";
   v = v.replace(/^@/, "").replace(/^(?:www\.)?m\.me\//i, "");
@@ -808,7 +818,8 @@ function showViewer(focusClose) {
       + "</div>" : "";
   const expand = !playing && shotImg ? `<button type="button" class="icon-btn v-expand" data-zoom aria-label="Make the picture bigger"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button>` : "";
   const link = messengerUrl(state.settings.messenger);
-  const order = link ? `<div class="v-order"><a class="btn primary block" href="${esc(link)}" target="_blank" rel="noopener noreferrer" data-order>${svg("chat", 20)} ${p.soldOut ? "Ask when it's back" : "Order on Messenger"}</a><p class="small faint">We copy your message for you. Just paste it in the chat.</p></div>` : "";
+  const direct = /^https:\/\/m\.me\//i.test(link);
+  const order = link ? `<div class="v-order"><a class="btn primary block" href="${esc(link)}" target="_blank" rel="noopener noreferrer" data-order>${svg("chat", 20)} ${p.soldOut ? "Ask when it's back" : "Order on Messenger"}</a><p class="small faint">${direct ? "We copy your message for you. Just paste it in the chat." : "We copy your message for you. On our page, tap Message and paste it."}</p></div>` : "";
   const html = `<div class="v-photo${playing ? " playing" : ""}${onVideo ? " on-video" : ""}">${stage}
       ${many ? `<button type="button" class="nav prev" data-nav="-1" aria-label="Previous design">${ICO.left}</button><button type="button" class="nav next" data-nav="1" aria-label="Next design">${ICO.right}</button><span class="v-count">${i + 1} / ${n}</span>` : ""}
       ${p.soldOut ? '<span class="pill bad v-out">Sold out</span>' : ""}
