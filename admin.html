@@ -368,7 +368,8 @@ function cleanProduct(raw) {
 }
 /* The extra photos (angles) of one product live in their own small document, settings/media_<product id>, so the list of designs stays light.
    Nobody but the shop owner can write it, and every picture still has to be a plain embedded image. */
-const MAX_ANGLES = 4;
+/* Variant photos (other colors or looks of a product): the first 4 live beside the sharp main photo in settings/media_<id>, the next ones in settings/media_<id>_m1, _m2, 4 per document, because one document holds only about 1 MB. */
+const MAX_ANGLES = 12, ANGLE_CHUNK = 4;
 /* A video picked from the phone's album is shrunk to a small clip and kept as text in a few small documents,
    settings/media_<product id>_v0, _v1 ...  (one document can hold only 1 MB). The product only remembers how many parts there are. */
 const MAX_CLIP_PARTS = 9, CLIP_PART = 700000, CLIP_TYPES = ["video/mp4", "video/webm"];
@@ -381,6 +382,8 @@ function clipBlob(parts, type) {      // parts: the text of each document, in or
   return new Blob([bytes], { type });
 }
 const mediaPath = (id) => `settings/media_${id}`;
+const mediaMore = (id, k) => `settings/media_${id}_m${k}`;
+const moreDocs = (n) => Math.max(0, Math.ceil(n / ANGLE_CHUNK) - 1);   // extra documents needed for n variant photos
 /* The sharp version of the main photo is kept beside the angles (field "full"); the list of designs only carries the small one. */
 const cleanFull = (raw) => (raw ? safeImg(raw.full) : "");
 const cleanMedia = (raw) => ((raw && Array.isArray(raw.photos) ? raw.photos : []).slice(0, MAX_ANGLES).map(safeImg).filter(Boolean));
@@ -758,7 +761,7 @@ function renderProducts(main) {
     ${!state.loaded.products ? '<div style="padding:40px 0"><div class="spin" role="status" aria-label="Loading"></div></div>' : list.length ? `<div class="rows">${list.map((p) => `<article class="card prow${p.hidden || p.soldOut ? " dim" : ""}" data-pid="${esc(p.id)}">
       <div class="thumb">${p.photo ? `<img src="${p.photo}" alt="">` : `<div class="photo-ph">${svg("yarn", 28)}</div>`}</div>
       <div class="meta"><div style="display:flex;justify-content:space-between;gap:10px"><b>${esc(p.name)}</b><b>${peso(p.price)}</b></div>
-        <div class="small muted">${esc(p.category)}${p.designRow ? ` · row ${esc(p.designRow)}` : ""}${p.angles ? ` · ${plural(p.angles, "angle photo")}` : ""}${p.video || p.clip ? " · video" : ""}${p.hidden ? " · hidden from customers" : ""}</div>
+        <div class="small muted">${esc(p.category)}${p.designRow ? ` · row ${esc(p.designRow)}` : ""}${p.angles ? ` · ${plural(p.angles, "variant photo")}` : ""}${p.video || p.clip ? " · video" : ""}${p.hidden ? " · hidden from customers" : ""}</div>
         <div class="tog"><label class="check"><input type="checkbox" data-flag="soldOut"${p.soldOut ? " checked" : ""}> Sold out</label><label class="check"><input type="checkbox" data-flag="hidden"${p.hidden ? " checked" : ""}> Hide</label>
           <button type="button" class="btn ghost sm" data-edit="${esc(p.id)}">Edit</button></div></div></article>`).join("")}</div>`
       : `<div class="empty"><h3>No products yet</h3><p>Add your first piece, or copy your items from the Cozy Counter app so you don't type them again.</p></div>`}`;
@@ -795,8 +798,8 @@ function openProduct(id) {
       <div class="field"><span class="lbl">Photo</span><div class="row2"><div class="thumb" id="p-thumb" style="width:96px;height:96px;border-radius:14px;overflow:hidden;background:var(--soft)"></div>
         <div style="display:grid;gap:8px"><button type="button" class="btn soft sm" id="p-pick">${svg("photo", 18)} Choose photo</button><button type="button" class="btn ghost sm" id="p-clear">Remove photo</button></div></div>
         <input type="file" id="p-photo" accept="image/*" hidden></div>
-      <div class="field"><span class="lbl">More photos: angles (optional, up to ${MAX_ANGLES})</span><div class="angles" id="p-angles"></div>
-        <input type="file" id="p-angle" accept="image/*" multiple hidden><span class="hint">Side, back, close-up. Customers see these as small pictures when they tap the design.</span></div>
+      <div class="field"><span class="lbl">Variants: other colors or looks (optional, up to ${MAX_ANGLES})</span><div class="angles" id="p-angles"></div>
+        <input type="file" id="p-angle" accept="image/*" multiple hidden><span class="hint">Other colors, sizes or sides of this product. Customers see them as small pictures when they tap the design, and tap one to see it big.</span></div>
       <div class="field"><label for="p-name">Name</label><input type="text" id="p-name" maxlength="80" required value="${esc(p.name)}" placeholder="Frog keychain"></div>
       <div class="two keep"><div class="field"><label for="p-price">Price (₱)</label><input type="number" id="p-price" min="1" step="1" inputmode="decimal" required value="${p.price || ""}"></div>
         <div class="field"><label for="p-cat">Category</label><input type="text" id="p-cat" list="cats" maxlength="40" value="${esc(p.category === "Others" && !id ? "" : p.category)}" placeholder="Keychains"><datalist id="cats">${cats.map((c) => `<option value="${esc(c)}">`).join("")}</datalist></div></div>
@@ -813,7 +816,7 @@ function openProduct(id) {
       ${id ? '<button type="button" class="btn danger block" id="p-del">Delete product</button>' : ""}
     </form>`);
   drawThumb(); drawAngles(); drawClip(); videoNote();
-  if (id && (p.angles || p.hq)) db.doc(mediaPath(id)).get().then((snap) => { editAngles = snap.exists ? cleanMedia(snap.data()) : []; editFull = snap.exists ? cleanFull(snap.data()) : ""; anglesState = "ready"; drawAngles(); },
+  if (id && (p.angles || p.hq)) Promise.all([db.doc(mediaPath(id)).get(), ...Array.from({ length: moreDocs(p.angles) }, (_, k) => db.doc(mediaMore(id, k + 1)).get())]).then((snaps) => { editAngles = [].concat(...snaps.map((s) => (s.exists ? cleanMedia(s.data()) : []))).slice(0, MAX_ANGLES); editFull = snaps[0].exists ? cleanFull(snaps[0].data()) : ""; anglesState = "ready"; drawAngles(); },
     () => { anglesState = "failed"; drawAngles(); });
   $("#p-video").addEventListener("input", videoNote);
   $("#p-clip").addEventListener("click", (ev) => {
@@ -829,7 +832,7 @@ function openProduct(id) {
   });
   $("#p-pick").onclick = () => $("#p-photo").click();
   $("#p-clear").onclick = () => { editPhoto = ""; if (anglesState === "ready" && editFull) { editFull = ""; fullDirty = true; } drawThumb(); };
-  $("#p-del") && ($("#p-del").onclick = (ev) => confirmTap(ev.currentTarget, "Tap again to delete", async () => { try { await db.doc(`products/${id}`).delete(); db.doc(mediaPath(id)).delete().catch(() => {}); for (let k = 0; k < (state.products.get(id) || {}).clip; k++) db.doc(clipPath(id, k)).delete().catch(() => {}); closeSheet(); toast("Product deleted", 2000); } catch (err) { toast(friendlyError(err), 4000); } }));
+  $("#p-del") && ($("#p-del").onclick = (ev) => confirmTap(ev.currentTarget, "Tap again to delete", async () => { try { await db.doc(`products/${id}`).delete(); db.doc(mediaPath(id)).delete().catch(() => {}); for (let k = 1; k <= moreDocs((state.products.get(id) || {}).angles || 0); k++) db.doc(mediaMore(id, k)).delete().catch(() => {}); for (let k = 0; k < (state.products.get(id) || {}).clip; k++) db.doc(clipPath(id, k)).delete().catch(() => {}); closeSheet(); toast("Product deleted", 2000); } catch (err) { toast(friendlyError(err), 4000); } }));
   $("#p-form").addEventListener("submit", saveProduct);
 }
 const drawThumb = () => { const t = $("#p-thumb"); if (t) t.innerHTML = editPhoto ? `<img src="${editPhoto}" alt="" style="width:100%;height:100%;object-fit:cover;display:block">` : `<div class="photo-ph">${svg("yarn", 32)}</div>`; };
@@ -839,7 +842,8 @@ async function shrink(file) {   // the small picture shown in the list of design
   return url;
 }
 /* The sharp pictures are only downloaded when a customer opens a design, so the list stays quick. Each step down is used only if the picture is still too big. */
-const SHARP_LIMIT = 940000;   // one document can hold about 1 MB: the sharp main photo and every angle share it
+const SHARP_LIMIT = 940000;   // one document can hold about 1 MB. The first holds the sharp main photo and 4 variants, each next one 4 more
+const docTooBig = (photos, full) => { for (let i = 0; i < photos.length; i += ANGLE_CHUNK) if (photos.slice(i, i + ANGLE_CHUNK).reduce((n, a) => n + a.length, 0) + (i === 0 ? full.length : 0) > SHARP_LIMIT) return true; return !photos.length && full.length > SHARP_LIMIT; };
 async function sharp(file, steps, limit) {
   let url = "";
   for (const [edge, q] of steps) { url = await resizeFile(file, edge, q); if (url.length <= limit) break; }
@@ -930,7 +934,7 @@ function drawAngles() {
   const box = $("#p-angles"); if (!box) return;
   if (anglesState === "loading") { box.innerHTML = '<span class="small muted">Loading the other photos…</span>'; return; }
   if (anglesState === "failed") { box.innerHTML = '<span class="small" style="color:var(--bad)">The other photos could not load, so they will be left as they are.</span>'; return; }
-  box.innerHTML = editAngles.map((a, k) => `<div class="angle"><img src="${a}" alt="Angle ${k + 1}"><button type="button" class="angle-x" data-rm="${k}" aria-label="Remove angle ${k + 1}">${svg("x", 14)}</button></div>`).join("")
+  box.innerHTML = editAngles.map((a, k) => `<div class="angle"><img src="${a}" alt="Variant ${k + 1}"><button type="button" class="angle-x" data-rm="${k}" aria-label="Remove variant ${k + 1}">${svg("x", 14)}</button></div>`).join("")
     + (editAngles.length < MAX_ANGLES ? `<button type="button" class="angle add" id="p-add-angle" aria-label="Add a photo">${svg("plus", 22)}<span>Add</span></button>` : "");
 }
 function videoNote() {
@@ -944,10 +948,10 @@ async function pickAngles(input) {
   const files = [...input.files]; input.value = ""; if (!files.length) return;
   let added = 0;
   for (const file of files) {
-    if (editAngles.length >= MAX_ANGLES) { toast(`Up to ${MAX_ANGLES} angle photos.`, 3000); break; }
+    if (editAngles.length >= MAX_ANGLES) { toast(`Up to ${MAX_ANGLES} variant photos.`, 3000); break; }
     try {
       const url = await sharpAngle(file);
-      if (editFull.length + editAngles.reduce((n, a) => n + a.length, 0) + url.length > SHARP_LIMIT) { toast("Too much picture data for one product. Remove a photo first.", 4500); break; }
+      if (docTooBig([...editAngles, url], editFull)) { toast("That picture is too big to save with the others. Try another picture, or remove a variant.", 4500); break; }
       editAngles.push(url); added++; anglesDirty = true; drawAngles();
     } catch (err) { toast(friendlyError(err), 4000); break; }
   }
@@ -958,8 +962,8 @@ async function pickPhoto(input) {
     editPhoto = await shrink(file); drawThumb();
     if (anglesState === "ready") {   // the sharp copy (not when the other photos could not load: that would erase them)
       const big = await sharpMain(file);
-      if (big.length + editAngles.reduce((n, a) => n + a.length, 0) <= SHARP_LIMIT) { editFull = big; fullDirty = true; }
-      else toast("The angle photos take most of the space, so this photo stays at normal sharpness. Remove an angle to make it sharper.", 5500);
+      if (!docTooBig(editAngles, big)) { editFull = big; fullDirty = true; }
+      else toast("The first variants take most of the space, so this photo stays at normal sharpness. Remove a variant to make it sharper.", 5500);
     }
   } catch (err) { toast(friendlyError(err), 4000); }
 }
@@ -989,7 +993,9 @@ async function saveProduct(e) {
     }
     data.clip = parts; data.clipType = type;
     if (anglesDirty || fullDirty) {      // the other photos and the sharp main photo are only written when you changed them
-      if (editAngles.length || editFull) await db.doc(mediaPath(ref.id)).set({ photos: editAngles, full: editFull, updatedAt: Date.now() }); else await db.doc(mediaPath(ref.id)).delete();
+      if (editAngles.length || editFull) await db.doc(mediaPath(ref.id)).set({ photos: editAngles.slice(0, ANGLE_CHUNK), full: editFull, updatedAt: Date.now() }); else await db.doc(mediaPath(ref.id)).delete();
+      for (let k = 1; k <= moreDocs(editAngles.length); k++) await db.doc(mediaMore(ref.id, k)).set({ photos: editAngles.slice(k * ANGLE_CHUNK, (k + 1) * ANGLE_CHUNK), updatedAt: Date.now() });
+      for (let k = moreDocs(editAngles.length) + 1; k <= moreDocs(was.angles || 0); k++) await db.doc(mediaMore(ref.id, k)).delete();   // photos that were removed
       data.angles = editAngles.length; data.hq = !!editFull;
     }
     if (id) await ref.update(data); else await ref.set({ ...data, angles: data.angles || 0, createdAt: Date.now() });

@@ -455,7 +455,8 @@ function cleanProduct(raw) {
 }
 /* The extra photos (angles) of one product live in their own small document, settings/media_<product id>, so the list of designs stays light.
    Nobody but the shop owner can write it, and every picture still has to be a plain embedded image. */
-const MAX_ANGLES = 4;
+/* Variant photos (other colors or looks of a product): the first 4 live beside the sharp main photo in settings/media_<id>, the next ones in settings/media_<id>_m1, _m2, 4 per document, because one document holds only about 1 MB. */
+const MAX_ANGLES = 12, ANGLE_CHUNK = 4;
 /* A video picked from the phone's album is shrunk to a small clip and kept as text in a few small documents,
    settings/media_<product id>_v0, _v1 ...  (one document can hold only 1 MB). The product only remembers how many parts there are. */
 const MAX_CLIP_PARTS = 9, CLIP_PART = 700000, CLIP_TYPES = ["video/mp4", "video/webm"];
@@ -468,6 +469,8 @@ function clipBlob(parts, type) {      // parts: the text of each document, in or
   return new Blob([bytes], { type });
 }
 const mediaPath = (id) => `settings/media_${id}`;
+const mediaMore = (id, k) => `settings/media_${id}_m${k}`;
+const moreDocs = (n) => Math.max(0, Math.ceil(n / ANGLE_CHUNK) - 1);   // extra documents needed for n variant photos
 /* The sharp version of the main photo is kept beside the angles (field "full"); the list of designs only carries the small one. */
 const cleanFull = (raw) => (raw ? safeImg(raw.full) : "");
 const cleanMedia = (raw) => ((raw && Array.isArray(raw.photos) ? raw.photos : []).slice(0, MAX_ANGLES).map(safeImg).filter(Boolean));
@@ -754,7 +757,8 @@ function loadMedia(id, p) {
   const key = `${p.updatedAt}:${p.angles}:${p.hq}`, had = state.media.get(id);
   if (had && had.key === key) return;
   const entry = { key, status: "loading", photos: [], full: "" }; state.media.set(id, entry);
-  db.doc(mediaPath(id)).get().then((snap) => { entry.photos = snap.exists ? cleanMedia(snap.data()) : []; entry.full = snap.exists ? cleanFull(snap.data()) : ""; entry.status = "ok"; }, () => { entry.status = "none"; })
+  const reads = [db.doc(mediaPath(id)).get()]; for (let k = 1; k <= moreDocs(p.angles); k++) reads.push(db.doc(mediaMore(id, k)).get());
+  Promise.all(reads).then((snaps) => { entry.photos = [].concat(...snaps.map((s) => (s.exists ? cleanMedia(s.data()) : []))).slice(0, MAX_ANGLES); entry.full = snaps[0].exists ? cleanFull(snaps[0].data()) : ""; entry.status = "ok"; }, () => { entry.status = "none"; })
     .then(() => { if (state.media.get(id) === entry && isOpen() && state.open === id) showViewer(false); });
 }
 /* A video from the album: its parts are fetched only when the Video tile is tapped, joined into one file in memory, and played from there. */
@@ -790,7 +794,7 @@ function showViewer(focusClose) {
   if (playing && vid.kind === "clip") loadClip(p.id, p);
   const mainImg = media && media.status === "ok" && media.full ? media.full : p.photo;                      // the sharp photo, once it has arrived
   const shotImg = state.shot > 0 && angles ? angles[state.shot - 1] : mainImg;
-  const poster = shotImg ? `<img src="${shotImg}" alt="${esc(p.name)}${state.shot > 0 ? `, angle ${state.shot}` : ""}">` : `<div class="photo-ph">${svg("yarn", 72)}</div>`;
+  const poster = shotImg ? `<img src="${shotImg}" alt="${esc(p.name)}${state.shot > 0 ? `, variant ${state.shot}` : ""}">` : `<div class="photo-ph">${svg("yarn", 72)}</div>`;
   const onVideo = state.shot === -1 && vid && !playing;
   const playBtn = !onVideo ? "" : vid.kind === "link"
     ? `<a class="v-play" href="${esc(vid.href)}" target="_blank" rel="noopener noreferrer" aria-label="Watch the video on ${esc(vid.host)}">${svg("play", 34)}</a>`
@@ -800,7 +804,7 @@ function showViewer(focusClose) {
   const thumbs = slots || vid ? `<div class="v-thumbs" role="group" aria-label="Photos and video of ${esc(p.name)}">`
       + (vid ? tile(-1, `${svg("play", 20)}<span>Video</span>`, "Video") : "")
       + tile(0, p.photo ? `<img src="${p.photo}" alt="">` : svg("yarn", 22), "Main photo")
-      + (angles ? angles.map((a, k) => tile(k + 1, `<img src="${a}" alt="">`, `Angle ${k + 1} of ${angles.length}`)).join("") : Array.from({ length: slots }, () => '<span class="v-thumb sk" aria-hidden="true"></span>').join(""))
+      + (angles ? angles.map((a, k) => tile(k + 1, `<img src="${a}" alt="">`, `Variant ${k + 1} of ${angles.length}`)).join("") : Array.from({ length: slots }, () => '<span class="v-thumb sk" aria-hidden="true"></span>').join(""))
       + "</div>" : "";
   const expand = !playing && shotImg ? `<button type="button" class="icon-btn v-expand" data-zoom aria-label="Make the picture bigger"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button>` : "";
   const link = messengerUrl(state.settings.messenger);
