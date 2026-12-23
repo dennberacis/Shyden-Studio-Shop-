@@ -1127,10 +1127,15 @@ document.addEventListener("click", async (e) => {
 });
 
 /* ---------- shop settings ---------- */
+/* the short code the Cozy Counter app needs to find this shop: only the public project name and key (the same two things every visitor's browser already has), never a password */
+function appCode() { const f = (window.SHOP_CONFIG && window.SHOP_CONFIG.firebase) || {}; try { return "shyden:" + btoa(JSON.stringify({ k: String(f.apiKey || ""), p: String(f.projectId || "") })); } catch (e) { return ""; } }
 function renderSettings(main) {
   const s = state.settings, cats = [...new Set([...state.products.values()].map((x) => x.category))].sort();
   main.innerHTML = `<div class="card sect"><h2>Your shop link</h2><p class="muted small">Send this to customers or put it on your Facebook page.</p><div class="linkbox">${esc(shopLink())}</div>
       <button type="button" class="btn soft" data-act="copy-shop">${svg("copy", 18)} Copy shop link</button></div>
+    <div class="card sect"><h2>Connect the app</h2><p class="muted small">In the Cozy Counter app, open Settings, find "Website", and paste this code. Then your pieces can be sent here with one tap. It has no password in it.</p>
+      <div class="linkbox" style="word-break:break-all">${esc(appCode())}</div>
+      <button type="button" class="btn soft" data-act="copy" data-text="${esc(appCode())}">${svg("copy", 18)} Copy app code</button></div>
     <form class="card sect form" id="set-form" novalidate>
       <h2>Shop details</h2>
       <div class="field"><label for="s-name">Shop name</label><input type="text" id="s-name" maxlength="40" value="${esc(s.name)}"></div>
