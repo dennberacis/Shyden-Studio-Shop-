@@ -255,6 +255,75 @@ main { padding-top: 6px; padding-bottom: 30px; }
 .v-order { position: sticky; bottom: 0; z-index: 2; display: grid; gap: 6px; padding: 12px 22px calc(12px + env(safe-area-inset-bottom, 0px)); background: var(--bg); border-top: 1px solid var(--line); }
 .v-order .small { margin: 0; text-align: center; font-size: 12.5px; }
 footer { padding: 6px 0 30px; text-align: center; font-size: 12.5px; color: var(--faint); }
+
+/* ----- chat with the shop ----- */
+.cc-btn { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 30; display: inline-flex; align-items: center; gap: 10px; height: 52px; padding: 0 20px 0 16px; border: 0; border-radius: 99px; background: var(--accent); color: var(--on-accent); font: 700 16px var(--font); box-shadow: 0 8px 24px rgba(40, 10, 70, .28); cursor: pointer; }
+.cc-btn[hidden] { display: none; }
+.cc-btn i { position: absolute; top: -5px; right: -1px; min-width: 22px; height: 22px; padding: 0 6px; display: grid; place-items: center; border-radius: 99px; background: var(--bad); color: #fff; border: 2px solid var(--bg); font: 700 12px var(--font); font-style: normal; }
+.cc-btn i[hidden] { display: none; }
+body.cc-on footer { padding-bottom: 96px; }
+.cc-scrim { position: fixed; inset: 0; z-index: 55; display: flex; align-items: flex-end; justify-content: center; background: var(--scrim); }
+.cc-scrim[hidden] { display: none; }
+.cc-panel { width: 100%; max-width: 540px; height: min(88vh, 780px); height: min(88dvh, 780px); display: flex; flex-direction: column; background: var(--surface); color: var(--ink); border-radius: 22px 22px 0 0; box-shadow: 0 -10px 40px rgba(0, 0, 0, .25); overflow: hidden; }
+.cc-head { display: flex; align-items: flex-start; gap: 12px; padding: 18px 16px 12px; border-bottom: 1px solid var(--line); }
+.cc-head div { flex: 1; min-width: 0; }
+.cc-head h2 { margin: 0; font: 700 19px var(--display); overflow-wrap: anywhere; }
+.cc-head p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+.cc-x { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 12px; background: var(--soft); color: var(--accent-text); cursor: pointer; }
+.cc-msgs { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.cc-about { display: flex; align-items: center; gap: 12px; border: 1px solid var(--line); border-radius: 14px; padding: 10px; background: var(--bg); font-size: 14px; }
+.cc-about img { width: 48px; height: 48px; border-radius: 10px; object-fit: cover; flex: none; }
+.cc-about div { flex: 1; min-width: 0; }
+.cc-about b { display: block; overflow-wrap: anywhere; }
+.cc-about span { color: var(--muted); font-size: 13px; }
+.cc-ax { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 10px; background: var(--soft); color: var(--accent-text); cursor: pointer; }
+.cc-day { align-self: center; margin: 2px 0; color: var(--faint); font-size: 12px; }
+.cc-empty { margin: 18px 6px; text-align: center; color: var(--muted); font-size: 14.5px; line-height: 1.5; text-wrap: balance; }
+.cc-b { max-width: 84%; padding: 10px 14px; border-radius: 18px; font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
+.cc-b p { margin: 0; white-space: pre-wrap; }
+.cc-b small { display: block; margin-top: 4px; opacity: .72; font-size: 11px; }
+.cc-b.me { align-self: flex-end; background: var(--accent); color: var(--on-accent); border-bottom-right-radius: 6px; }
+.cc-b.shop { align-self: flex-start; background: var(--soft); color: var(--ink); border-bottom-left-radius: 6px; }
+.cc-b.media { width: min(84%, 290px); padding: 6px 6px 8px; }
+.cc-b.media p, .cc-b.media small { padding: 0 8px; }
+.cc-b.media p { margin-top: 6px; }
+.cc-pic { display: block; width: 100%; padding: 0; border: 0; border-radius: 13px; background: none; cursor: zoom-in; overflow: hidden; }
+.cc-pic img { display: block; width: 100%; max-height: 300px; object-fit: cover; }
+.cc-video { display: block; width: 100%; max-height: 340px; border-radius: 13px; background: #000; }
+.cc-vid { width: 100%; min-height: 76px; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 12px; border: 0; border-radius: 13px; background: rgba(0, 0, 0, .14); color: inherit; font: 700 14px var(--font); text-align: left; cursor: pointer; }
+.cc-b.shop .cc-vid { background: var(--surface); }
+.cc-vid.warn { background: var(--bad-bg); color: var(--bad); }
+.cc-vid.wait { cursor: default; }
+.cc-vid .vspin { flex: none; width: 22px; height: 22px; border-width: 3px; }
+.cc-foot { border-top: 1px solid var(--line); padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 8px; background: var(--surface); }
+.cc-comp { display: grid; gap: 8px; margin: 0; }
+.cc-row { display: flex; align-items: center; gap: 8px; }
+.cc-row input[type="text"] { flex: 1; min-width: 0; height: 46px; padding: 0 14px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); font: 500 16px var(--font); }
+.cc-row input[type="text"]:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
+.cc-ic { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 12px; background: var(--soft); color: var(--accent-text); cursor: pointer; }
+.cc-send { flex: none; height: 46px; padding: 0 18px; border: 0; border-radius: 12px; background: var(--accent); color: var(--on-accent); font: 700 15px var(--font); cursor: pointer; }
+.cc-send:disabled { opacity: .55; cursor: default; }
+.cc-lab { font-size: 13px; font-weight: 700; color: var(--muted); }
+.cc-hint { margin: 0; font-size: 12px; color: var(--faint); }
+.cc-gt { font: 700 17px var(--display); }
+.cc-google { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 50px; border-radius: 14px; border: 1px solid var(--line); background: #fff; color: #1f1f1f; font: 600 16px inherit; font-family: inherit; box-shadow: 0 1px 2px rgba(0, 0, 0, .12); cursor: pointer; }
+.cc-google:disabled { opacity: .65; cursor: default; }
+.cc-warn { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--soft); font-size: 13px; line-height: 1.4; color: var(--ink); }
+.cc-warn button { margin-top: 8px; }
+.cc-link { background: none; border: 0; padding: 0; font: inherit; color: var(--accent-text, var(--accent)); font-weight: 700; text-decoration: underline; cursor: pointer; }
+.cc-who { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; }
+.cc-who i { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: #fff; font: 700 12px/28px var(--body, inherit); font-style: normal; text-align: center; }
+.cc-who span { min-width: 0; line-height: 1.25; overflow-wrap: anywhere; }
+.cc-who b { color: var(--ink); font-size: 14px; }
+.cc-att { display: flex; align-items: center; gap: 10px; padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); font-size: 13.5px; }
+.cc-att img { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; flex: none; }
+.cc-att .ico { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 8px; background: var(--soft); color: var(--accent-text); flex: none; }
+.cc-att .txt { flex: 1; min-width: 0; display: grid; gap: 5px; }
+.cc-att .txt b { font-size: 13.5px; }
+.cc-att .txt small { color: var(--muted); }
+.cc-bar { height: 6px; border-radius: 99px; background: var(--soft); overflow: hidden; }
+.cc-bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+.cc-att .btn { min-height: 34px; padding: 0 12px; font-size: 13px; }
 </style>
 </head>
 <body>
@@ -280,12 +349,16 @@ footer { padding: 6px 0 30px; text-align: center; font-size: 12.5px; color: var(
   </main>
   <section class="happy" id="happy" aria-labelledby="happy-h" hidden><div class="wrap"><p class="eyebrow">Happy customers</p><h2 id="happy-h">Made with love, loved by you</h2><div class="hrow" id="hrow"></div></div></section>
   <footer class="wrap" id="foot"></footer>
+  <button type="button" class="cc-btn" id="cc-btn" hidden></button>
 </div>
 <div class="zoom" id="zoom" hidden role="dialog" aria-modal="true" aria-label="Picture, full screen"><div class="zoom-scroll" id="zoom-scroll"><img id="zoom-img" alt=""></div><button type="button" class="zoom-nav prev" data-z="-1" aria-label="Previous picture"></button><button type="button" class="zoom-nav next" data-z="1" aria-label="Next picture"></button><button type="button" class="zoom-x" data-zx aria-label="Close the big picture"></button><p class="zoom-hint" id="zoom-hint">Tap the picture to zoom in</p></div>
 <div class="overlay" id="overlay" hidden><div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-labelledby="v-name"></div></div>
+<div class="cc-scrim" id="cc-scrim" hidden><section class="cc-panel" id="cc-panel" role="dialog" aria-modal="true" aria-labelledby="cc-h"></section></div>
+<canvas id="cc-cv" hidden aria-hidden="true"></canvas>
 
 <script src="config.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 /* Shared helpers for the shop page and the admin panel. */
@@ -332,6 +405,7 @@ const ICON = {
   photo: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.800"/><path d="M21 16l-5-5-9 9"/></svg>',
   down: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>',
   bell: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.500 2h-15L6 17z"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>',
+  user: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.500 4.500-6.500 8-6.500s7 2 8 6.500"/></svg>',
   mute: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 9-5.200M18 11v6l1.500 2H8"/><path d="M3 3l18 18"/></svg>'
 };
 const svg = (name, size = 20) => ICON[name].replaceAll("{s}", size);
@@ -383,6 +457,27 @@ function startFirebase(withAuth) {
   return { db, auth: withAuth ? firebase.auth() : null };
 }
 
+/* ---------- customer sign-in with Google ---------- */
+/* Google refuses to sign people in inside the Facebook, Messenger or Instagram browser, so we tell them to open the page in Chrome or Safari. */
+const IN_APP_BROWSER = /FBAN|FBAV|FB_IAB|FBIOS|Messenger|Instagram|MicroMessenger|TikTok|Snapchat|\bLine\//i.test(navigator.userAgent || "");
+function googleAccount(u) {
+  if (!u || !u.uid || !u.email || !(u.providerData || []).some((x) => x.providerId === "google.com")) return null;      // only Google sign-ins are customers
+  const email = String(u.email).slice(0, 120), name = text(u.displayName, 40) || text(email.split("@")[0], 40) || "Customer";
+  const parts = (name.match(/\S+/g) || [name]);
+  return { uid: u.uid, email, name, first: parts[0].slice(0, 20), initials: (parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : name.slice(0, 2)).toUpperCase() };
+}
+function signInWithGoogle(auth) {
+  const provider = new firebase.auth.GoogleAuthProvider();
+  try { provider.setCustomParameters({ prompt: "select_account" }); } catch (e) { /* ok */ }
+  return auth.signInWithPopup(provider);
+}
+/* a person closing the window is not an error worth showing */
+function signInProblem(err) {
+  const code = err && err.code ? String(err.code) : "";
+  if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request" || code === "auth/user-cancelled") return "";
+  return friendlyError(err);
+}
+
 /* ---------- pictures: shrink before they go into the database ---------- */
 function loadImage(src) {
   return new Promise((resolve, reject) => {
@@ -413,7 +508,10 @@ function friendlyError(err) {
   if (code === "auth/invalid-credential" || code === "auth/wrong-password" || code === "auth/user-not-found" || code === "auth/invalid-login-credentials") return "That email or password isn't right.";
   if (code === "auth/invalid-email") return "That email address doesn't look right.";
   if (code === "auth/too-many-requests") return "Too many tries. Wait a few minutes and try again.";
-  if (code === "auth/operation-not-allowed") return "Email sign-in isn't turned on in Firebase yet.";
+  if (code === "auth/operation-not-allowed") return "Sign-in isn't turned on in Firebase yet.";
+  if (code === "auth/popup-blocked") return "Your browser blocked the sign-in window. Allow pop-ups for this page and try again.";
+  if (code === "auth/unauthorized-domain") return "This website's address is not allowed for sign-in yet. The shop owner needs to add it in Firebase.";
+  if (code === "auth/account-exists-with-different-credential") return "That email already signed in another way.";
   if (code === "auth/user-disabled") return "This account is turned off in Firebase.";
   if (code === "resource-exhausted") return "The free daily limit was reached. Try again tomorrow.";
   return (err && err.message) || "Something went wrong.";
@@ -507,7 +605,7 @@ function cleanOrder(raw) {
     id: text(i && i.id, 64), name: text(i && i.name, 80) || "Item", price: num(i && i.price), qty: whole(i && i.qty, 99) || 1
   }));
   return {
-    code: text(r.code, 16), kind: r.kind === "custom" ? "custom" : "ready",
+    code: text(r.code, 16), kind: r.kind === "custom" ? "custom" : "ready", email: text(r.email, 120),
     name: text(r.name, 80), contact: text(r.contact, 120), method: r.method === "delivery" ? "delivery" : "pickup",
     address: text(r.address, 300), wanted: isDay(r.wanted) ? r.wanted : "",
     pay: r.pay === "gcash" ? "gcash" : "cash", payRef: text(r.payRef, 40), notes: text(r.notes, 600),
@@ -559,7 +657,7 @@ const SORTS = {
   new: (a, b) => (b.createdAt || 0) - (a.createdAt || 0) || a.name.localeCompare(b.name), az: (a, b) => a.name.localeCompare(b.name) || a.price - b.price
 };
 const state = { settings: { ...DEFAULTS }, products: new Map(), media: new Map(), clips: new Map(), shot: null, vplay: false, happy: [], sort: "low", band: "", loaded: false, problem: "", view: "item", cat: "", q: "", open: "", pushed: false, sig: "" };
-let db = null, loadTimer = 0;
+let db = null, auth = null, loadTimer = 0;
 const results = $("#results"), chips = $("#chips"), overlay = $("#overlay"), viewer = $("#viewer"), zoomEl = $("#zoom"), zoomImg = $("#zoom-img"), zoomBox = $("#zoom-scroll");
 
 /* ---------- start (called at the very end, once everything below exists) ---------- */
@@ -570,8 +668,9 @@ function start() {
   $(".zoom-nav.prev", zoomEl).innerHTML = ICO.left; $(".zoom-nav.next", zoomEl).innerHTML = ICO.right; $(".zoom-x", zoomEl).innerHTML = svg("x", 22);
   try { if (history.state && history.state.viewer) history.replaceState(null, "", location.href); } catch (e) {}
   applyHash();
-  try { db = startFirebase(false).db; } catch (e) { state.problem = friendlyError(e); }
+  try { const fb = startFirebase(true); db = fb.db; auth = fb.auth; } catch (e) { state.problem = friendlyError(e); }
   if (db) listen();
+  chatStart();
   render();
 }
 function listen() {
@@ -819,7 +918,8 @@ function showViewer(focusClose) {
   const expand = !playing && shotImg ? `<button type="button" class="icon-btn v-expand" data-zoom aria-label="Make the picture bigger"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button>` : "";
   const link = messengerUrl(state.settings.messenger);
   const direct = /^https:\/\/m\.me\//i.test(link);
-  const order = link ? `<div class="v-order"><a class="btn primary block" href="${esc(link)}" target="_blank" rel="noopener noreferrer" data-order>${svg("chat", 20)} ${p.soldOut ? "Ask when it's back" : "Order on Messenger"}</a><p class="small faint">${direct ? "We copy your message for you. Just paste it in the chat." : "We copy your message for you. On our page, tap Message and paste it."}</p></div>` : "";
+  const askBtn = db ? `<button type="button" class="btn soft block" data-ask>${svg("chat", 20)} Ask about this design</button>` : "";
+  const order = (link || askBtn) ? `<div class="v-order">${link ? `<a class="btn primary block" href="${esc(link)}" target="_blank" rel="noopener noreferrer" data-order>${svg("chat", 20)} ${p.soldOut ? "Ask when it's back" : "Order on Messenger"}</a><p class="small faint">${direct ? "We copy your message for you. Just paste it in the chat." : "We copy your message for you. On our page, tap Message and paste it."}</p>` : ""}${askBtn}</div>` : "";
   const html = `<div class="v-photo${playing ? " playing" : ""}${onVideo ? " on-video" : ""}">${stage}
       ${many ? `<button type="button" class="nav prev" data-nav="-1" aria-label="Previous design">${ICO.left}</button><button type="button" class="nav next" data-nav="1" aria-label="Next design">${ICO.right}</button><span class="v-count">${i + 1} / ${n}</span>` : ""}
       ${p.soldOut ? '<span class="pill bad v-out">Sold out</span>' : ""}
@@ -880,13 +980,14 @@ function openZoom(custom) {
   zoomList = list; zoomAlt = alt || ""; zoomAt = Math.min(Math.max(at, 0), list.length - 1); zoomFrom = document.activeElement;
   try { history.pushState({ zoom: 1 }, "", location.href); zoomPushed = true; } catch (e) { zoomPushed = false; }
   zoomShow(); zoomEl.hidden = false;
-  if (isOpen()) overlay.inert = true; else { $("#app").inert = true; document.body.style.overflow = "hidden"; }   // opened from a design, or straight from the happy customers photos
+  if (chat.open) $("#cc-scrim").inert = true; else if (isOpen()) overlay.inert = true; else { $("#app").inert = true; document.body.style.overflow = "hidden"; }   // opened from a design, or straight from the happy customers photos
   $(".zoom-x", zoomEl).focus();
 }
 function hideZoom() {
   if (zoomEl.hidden) return;
-  zoomEl.hidden = true; zoomEl.classList.remove("zoomed"); zoomImg.removeAttribute("src"); overlay.inert = false;
-  if (isOpen()) { const b = $("[data-zoom]", viewer); if (b) b.focus({ preventScroll: true }); }
+  zoomEl.hidden = true; zoomEl.classList.remove("zoomed"); zoomImg.removeAttribute("src"); overlay.inert = chat.open; $("#cc-scrim").inert = false;
+  if (chat.open) { const f = $("#cc-text") || $("#cc-google"); if (f) f.focus({ preventScroll: true }); }
+  else if (isOpen()) { const b = $("[data-zoom]", viewer); if (b) b.focus({ preventScroll: true }); }
   else { $("#app").inert = false; document.body.style.overflow = ""; if (zoomFrom && document.contains(zoomFrom)) zoomFrom.focus({ preventScroll: true }); }
 }
 function closeZoom() { if (zoomPushed) { zoomPushed = false; try { history.back(); return; } catch (e) {} } hideZoom(); }
@@ -911,11 +1012,13 @@ zoomEl.addEventListener("touchend", (e) => {
 }, { passive: true });
 window.addEventListener("popstate", () => {
   if (zoomOpen()) { zoomPushed = false; hideZoom(); return; }          // Back closes the big picture first, then the viewer
+  if (chat.open) { chat.pushed = false; hideChat(); return; }                // then the chat
   if (isOpen()) { state.pushed = false; hideViewer(); }
 });   // the phone's Back button closes the picture
 overlay.addEventListener("click", (e) => {
   if (e.target === overlay || e.target.closest("[data-close]")) { closeViewer(); return; }
   const nav = e.target.closest("[data-nav]"); if (nav) { step(Number(nav.dataset.nav)); return; }
+  if (e.target.closest("[data-ask]")) { const ap = state.products.get(state.open); openChat(ap ? { id: state.open, name: ap.name, price: ap.price } : null); return; }
   if (e.target.closest("[data-order]")) { orderOnMessenger(); return; }      // no preventDefault: the link itself opens Messenger, so a pop-up blocker cannot stop it
   if (e.target.closest("[data-zoom]")) { openZoom(); return; }
   if (e.target.matches(".v-photo > img")) { if (state.shot === -1) { const pb = $("[data-play]", viewer); if (pb) pb.click(); } else openZoom(); return; }   // a tap on the photo makes it big; on the video's poster it plays
@@ -924,6 +1027,7 @@ overlay.addEventListener("click", (e) => {
 });
 document.addEventListener("keydown", (e) => {
   if (zoomOpen()) { if (e.key === "Escape") closeZoom(); else if (e.key === "ArrowLeft") zoomStep(-1); else if (e.key === "ArrowRight") zoomStep(1); return; }
+  if (chat.open) { if (e.key === "Escape") closeChat(); return; }
   if (!isOpen()) return;
   if (e.key === "Escape") closeViewer(); else if (e.key === "ArrowLeft") step(-1); else if (e.key === "ArrowRight") step(1);
 });
@@ -934,6 +1038,347 @@ viewer.addEventListener("touchend", (e) => {
   const t = e.changedTouches[0], dx = t.clientX - tx, dy = t.clientY - ty;
   if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.6) step(dx < 0 ? 1 : -1);
 }, { passive: true });
+
+/* ---------- chat with the shop: words, photos and short videos ----------
+   A chat is one document with a long random id that only this phone knows. Its messages sit under it.
+   A video is shrunk on the phone first, then saved in small pieces, the same way the design videos are. */
+const CHAT_VIDEO = { seconds: 20, target: 2400000, side: 720 }, CHAT_MAX_PARTS = 6;
+const chat = { id: "", user: null, ready: false, signing: false, name: "", doc: null, known: false, msgs: [], open: false, pushed: false, about: null, att: null, busy: false, lock: 0, first: true, off: [], upl: new Map(), clips: new Map(), local: new Map(), from: null };
+const IC_VIDEO = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="M16 10.5l5-3v9l-5-3z"/></svg>';
+
+/* The chat has the same id as the customer's Google account: the same chat shows up on any phone they sign in on. */
+function chatStart() {
+  if (!db || !auth) return;
+  document.body.classList.add("cc-on");
+  const b = $("#cc-btn"); b.innerHTML = `${svg("chat", 22)}<span>Chat with us</span><i id="cc-dot" hidden></i>`; b.hidden = false;
+  auth.onAuthStateChanged((u) => chatWho(googleAccount(u)));
+}
+function chatStop() { chat.off.forEach((f) => { try { f(); } catch (e) { /* gone */ } }); chat.off = []; }
+function chatWho(acct) {
+  const same = !!acct && !!chat.user && acct.uid === chat.user.uid;
+  chat.ready = true; chat.signing = false; chat.user = acct;
+  if (!same) {
+    chatStop(); stopClip(); chat.doc = null; chat.known = false; chat.msgs = []; chat.att = null; chat.upl.clear(); chat.clips.clear(); chat.local.clear();
+    chat.id = acct ? acct.uid : ""; chat.name = acct ? acct.name : "";
+    if (acct) chatListen();
+  }
+  chatDot();
+  if (chat.open) { chatHead(); chatFoot(); chatDrawMsgs(); }
+}
+async function chatSignIn() {
+  if (chat.signing || !auth) return;
+  chat.signing = true; chatFoot();
+  try { await signInWithGoogle(auth); }
+  catch (e) { const m = signInProblem(e); if (m) toast(m, 7000); }
+  chat.signing = false; if (chat.open && !chat.user) chatFoot();
+}
+function chatClean(id, r, pending) {
+  const ctype = CLIP_TYPES.includes(r.clipType) ? r.clipType : "", n = whole(r.clip, CHAT_MAX_PARTS);
+  return { id, from: r.from === "s" ? "s" : "c", text: text(r.text, 1000), at: millis(r.at) || Date.now(), image: safeImg(r.image), clip: ctype ? n : 0, clipType: ctype, secs: Math.round(Number(r.secs) || 0), pending: !!pending };
+}
+function chatListen() {
+  if (!db || !chat.id || chat.off.length) return;
+  const base = `chats/${chat.id}`;
+  chat.off.push(db.doc(base).onSnapshot((snap) => {
+    chat.known = true; chat.doc = snap.exists ? snap.data() : null; chatDot();
+    if (chat.open) { chatDrawMsgs(); chatRead(); }
+  }, () => {}));
+  chat.off.push(db.collection(`${base}/messages`).orderBy("at", "desc").limit(100).onSnapshot((snap) => {
+    const list = []; snap.forEach((d) => list.push(chatClean(d.id, d.data({ serverTimestamps: "estimate" }), d.metadata && d.metadata.hasPendingWrites)));
+    chat.msgs = list.sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1)); chatDrawMsgs();
+  }, () => {}));
+}
+function chatDot() {
+  const i = $("#cc-dot"); if (!i) return;
+  const n = chat.doc && chat.doc.unreadCust === true && !chat.open ? 1 : 0;
+  i.hidden = !n; i.textContent = n ? "1" : "";
+}
+function chatRead() {      // the customer is looking at the chat, so your reply is no longer new
+  if (!chat.open || document.visibilityState === "hidden" || !chat.id) return;
+  if (chat.doc && chat.doc.unreadCust === true) db.doc(`chats/${chat.id}`).update({ unreadCust: false }).catch(() => {});
+}
+
+/* ----- the panel ----- */
+function chatShell() {
+  $("#cc-panel").innerHTML = `<header class="cc-head"><div><h2 id="cc-h">Chat with ${esc(state.settings.name)}</h2><p id="cc-sub"></p></div><button type="button" class="cc-x" data-cc-close aria-label="Close the chat">${svg("x", 20)}</button></header>
+    <div class="cc-msgs" id="cc-msgs" role="log" aria-live="polite" aria-label="Messages"></div><div class="cc-foot" id="cc-foot"></div>`;
+  chatHead(); chatFoot();
+}
+function chatHead() {
+  const sub = $("#cc-sub"); if (!sub) return;
+  const u = chat.user;
+  sub.innerHTML = u ? `<span class="cc-who"><i aria-hidden="true">${esc(u.initials)}</i><span><b>${esc(u.name)}</b><br>${esc(u.email)}</span></span>` : "Ask about a design or a custom order. We reply right here.";
+}
+function chatFoot() {
+  const foot = $("#cc-foot");
+  if (!chat.ready) { foot.innerHTML = '<div class="cc-comp"><div class="spin" role="status" aria-label="Loading"></div></div>'; return; }
+  if (!chat.user) {
+    const warn = IN_APP_BROWSER ? `<p class="cc-warn">You opened this page inside another app (like Facebook or Messenger). Google does not allow sign-in there. Tap the menu (the three dots) and choose <b>Open in browser</b>, or copy the link and open it in Chrome or Safari.<br><button type="button" class="btn" data-cc-copy>Copy link</button></p>` : "";
+    foot.innerHTML = `<div class="cc-comp" id="cc-gate"><b class="cc-gt">Sign in to chat with us</b>${warn}
+      <button type="button" class="cc-google" id="cc-google" data-cc-google${chat.signing ? " disabled" : ""}>${svg("user", 20)}<span>${chat.signing ? "Opening Google…" : "Continue with Google"}</span></button>
+      <p class="cc-hint">We only use your name and email, so we can reply and find your chat again on any phone. We never see your password.</p></div>`;
+    return;
+  }
+  const video = clipOk() ? `<button type="button" class="cc-ic" data-cc-video aria-label="Send a video">${IC_VIDEO}</button>` : "";
+  foot.innerHTML = `<form class="cc-comp" id="cc-form" autocomplete="off"><div id="cc-tray"></div>
+    <div class="cc-row"><button type="button" class="cc-ic" data-cc-photo aria-label="Send a photo">${svg("photo", 22)}</button>${video}
+    <input type="text" id="cc-text" maxlength="1000" placeholder="Type a message" aria-label="Your message" enterkeyhint="send"><button type="submit" class="cc-send" id="cc-send">Send</button></div>
+    <p class="cc-hint">Signed in with Google. <button type="button" class="cc-link" data-cc-out>Sign out</button> · Please don't send passwords or card numbers.</p></form>
+    <input type="file" id="cc-file-photo" accept="image/*" hidden><input type="file" id="cc-file-video" accept="video/*" hidden>`;
+  chatTray(); chatComp();
+}
+function chatComp() {
+  const s = $("#cc-send"); if (!s) return;
+  s.disabled = chat.busy || (!!chat.att && chat.att.kind === "busy"); s.textContent = chat.busy ? "Sending…" : "Send";
+}
+function chatTray() {
+  const t = $("#cc-tray"); if (!t) return; const a = chat.att;
+  if (!a) { t.innerHTML = ""; return; }
+  const x = `<button type="button" class="cc-ax" data-cc-x aria-label="Remove">${svg("x", 14)}</button>`;
+  if (a.kind === "image") t.innerHTML = `<div class="cc-att"><img src="${a.data}" alt=""><div class="txt"><b>Photo</b><small>Ready to send</small></div>${x}</div>`;
+  else if (a.kind === "video") t.innerHTML = `<div class="cc-att"><span class="ico">${IC_VIDEO}</span><div class="txt"><b>Video</b><small>${Math.round(a.secs)} s · ${(a.size / 1000000).toFixed(1)} MB · ready to send</small></div>${x}</div>`;
+  else t.innerHTML = `<div class="cc-att"><span class="ico"><span class="vspin" aria-hidden="true" style="width:22px;height:22px;border-width:3px"></span></span><div class="txt"><b>Getting your video ready… <span id="cc-pct">0%</span></b><span class="cc-bar"><i id="cc-bar"></i></span><button type="button" class="btn soft" id="cc-tap" data-cc-tap hidden>Tap to start</button></div>${x}</div>`;
+}
+const dayKey = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; };
+function dayLabel(ms) {
+  const n = new Date(), y = new Date(n.getFullYear(), n.getMonth(), n.getDate() - 1);
+  if (dayKey(ms) === dayKey(n.getTime())) return "Today"; if (dayKey(ms) === dayKey(y.getTime())) return "Yesterday";
+  return new Date(ms).toLocaleDateString("en-PH", { month: "short", day: "numeric" });
+}
+function chatAbout() {
+  const a = chat.about, d = chat.doc;
+  const src = a ? { id: a.id, name: a.name, price: a.price, fresh: true } : d && d.aboutName ? { id: text(d.aboutId, 40), name: text(d.aboutName, 80), price: Number(d.aboutPrice) || 0, fresh: false } : null;
+  if (!src) return null;
+  const p = src.id && state.products.get(src.id);
+  return { ...src, photo: p && p.photo ? p.photo : "" };
+}
+function chatClipHtml(m) {
+  const u = chat.upl.get(m.id), c = chat.clips.get(m.id);
+  if (u && !u.failed) return `<div class="cc-vid wait"><span class="vspin" aria-hidden="true"></span><span>Sending video… ${Math.min(u.k + 1, u.n)} of ${u.n}</span></div>`;
+  if (u && u.failed) return `<button type="button" class="cc-vid warn" data-cc-retry="${m.id}">${svg("play", 18)}<span>Didn't finish sending. Tap to try again</span></button>`;
+  if (c && c.status === "ok") return `<video class="cc-video" src="${c.url}" controls autoplay playsinline></video>`;
+  if (c && c.status === "loading") return `<div class="cc-vid wait"><span class="vspin" aria-hidden="true"></span><span>Loading the video…</span></div>`;
+  const lost = c && c.status === "missing" && Date.now() - m.at > 180000;
+  const label = c && c.status === "missing" ? (lost ? "This video didn't finish sending" : "Still arriving. Tap to check again") : `Video${m.secs ? ` · ${m.secs} s` : ""}`;
+  return `<button type="button" class="cc-vid${lost ? " warn" : ""}" data-cc-vid="${m.id}">${svg("play", 18)}<span>${label}</span></button>`;
+}
+function chatMsgHtml(m) {
+  const me = m.from === "c", media = m.image || m.clip;
+  const body = (m.image ? `<button type="button" class="cc-pic" data-cc-pic="${m.id}" aria-label="Make the photo bigger"><img src="${m.image}" alt="Photo in the chat"></button>` : "") + (m.clip ? chatClipHtml(m) : "") + (m.text ? `<p>${esc(m.text)}</p>` : "");
+  const time = new Date(m.at).toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit" });
+  return `<div class="cc-b ${me ? "me" : "shop"}${media ? " media" : ""}">${body}<small>${me ? "" : `${esc(state.settings.name)} · `}${time}${m.pending ? " · sending…" : ""}</small></div>`;
+}
+function chatSig(m) {
+  const u = chat.upl.get(m.id), c = chat.clips.get(m.id);
+  return JSON.stringify([m.text, m.image.length, m.image.slice(-12), m.clip, m.secs, m.pending, u ? [u.k, u.n, u.failed] : 0, c ? c.status : 0, Math.floor(m.at / 60000)]);
+}
+/* only the bubbles that changed are redrawn, so a video that is playing is never interrupted */
+function patchList(box, items) {
+  const old = new Map([...box.children].map((c) => [c.dataset.key, c]));
+  let prev = null;
+  items.forEach((it) => {
+    let el = old.get(it.key); old.delete(it.key);
+    if (!el || el.dataset.sig !== it.sig) {
+      const t = document.createElement("div"); t.innerHTML = it.html; const n = t.firstElementChild; n.dataset.key = it.key; n.dataset.sig = it.sig;
+      if (el) el.replaceWith(n); el = n;
+    }
+    const want = prev ? prev.nextSibling : box.firstChild; if (el !== want) box.insertBefore(el, want);
+    prev = el;
+  });
+  old.forEach((el) => el.remove());
+}
+function chatDrawMsgs() {
+  const box = $("#cc-msgs"); if (!box || !chat.open) return;
+  const items = [], ab = chatAbout();
+  if (ab) items.push({ key: "about", sig: JSON.stringify([ab.id, ab.name, ab.price, ab.fresh, ab.photo.length]), html: `<div class="cc-about">${ab.photo ? `<img src="${ab.photo}" alt="">` : ""}<div><b>${esc(ab.name)}</b><span>${ab.fresh ? "Asking about this design" : "Asking about"}${ab.price ? ` · ${peso(ab.price)}` : ""}</span></div>${ab.fresh ? `<button type="button" class="cc-ax" data-cc-noabout aria-label="Don't mention this design">${svg("x", 14)}</button>` : ""}</div>` });
+  if (!chat.msgs.length) items.push({ key: "empty", sig: chat.user ? "e1" : "e0", html: `<p class="cc-empty">${chat.user ? "Say hello! Ask about a design, a color or a custom order. You can send a photo or a short video too." : "Sign in with your Gmail account, then say hello! Ask about a design, a color or a custom order."}</p>` });
+  let day = "";
+  chat.msgs.forEach((m) => {
+    const k = dayKey(m.at);
+    if (k !== day) { day = k; items.push({ key: `day-${k}`, sig: dayLabel(m.at), html: `<p class="cc-day">${esc(dayLabel(m.at))}</p>` }); }
+    items.push({ key: `m-${m.id}`, sig: chatSig(m), html: chatMsgHtml(m) });
+  });
+  const near = box.scrollHeight - box.scrollTop - box.clientHeight < 150;
+  patchList(box, items);
+  if (near || chat.first) { box.scrollTop = box.scrollHeight; if (chat.msgs.length) chat.first = false; }
+}
+
+/* ----- opening and closing ----- */
+function openChat(about) {
+  if (chat.open || !db) return;
+  if (about) chat.about = about;
+  chat.open = true; chat.first = true; chat.from = document.activeElement;
+  $("#cc-scrim").hidden = false; $("#app").inert = true; if (isOpen()) overlay.inert = true; document.body.style.overflow = "hidden";
+  try { history.pushState({ chat: 1 }, "", location.href); chat.pushed = true; } catch (e) { chat.pushed = false; }
+  chatShell(); chatListen(); chatDrawMsgs(); chatRead(); chatDot();
+  const f = $("#cc-google") || $("#cc-text"); if (f) f.focus({ preventScroll: true });
+}
+function hideChat() {
+  if (!chat.open) return;
+  chat.open = false; $("#cc-scrim").hidden = true; $("#cc-panel").innerHTML = "";
+  if (isOpen()) overlay.inert = false; else { $("#app").inert = false; document.body.style.overflow = ""; }
+  chatDot();
+  const back = chat.from && document.contains(chat.from) ? chat.from : $("#cc-btn"); if (back && !isOpen()) back.focus({ preventScroll: true });
+}
+function closeChat() { if (chat.pushed) { chat.pushed = false; try { history.back(); return; } catch (e) { /* hide it ourselves */ } } hideChat(); }
+
+/* ----- photos and videos to send ----- */
+async function chatPickPhoto(input) {
+  const f = input.files[0]; input.value = ""; if (!f) return;
+  try {
+    let d = await resizeFile(f, 1100, 0.78); if (d.length > 430000) d = await resizeFile(f, 800, 0.6);
+    if (d.length > 430000) throw new Error("This photo is too big. Try another one.");
+    chat.att = { kind: "image", data: d };
+  } catch (e) { toast(e.message || "This photo could not be opened.", 5000); }
+  chatTray(); chatComp();
+}
+async function chatPickVideo(input) {
+  const f = input.files[0]; input.value = ""; if (!f) return;
+  if (!/^video\//.test(f.type) && !/\.(mp4|mov|m4v|webm|3gp)$/i.test(f.name)) { toast("Please choose a video.", 4000); return; }
+  stopClip(); chat.att = { kind: "busy" }; chatTray(); chatComp();
+  const ui = {
+    canvas: $("#cc-cv"),
+    progress: (x) => { const b = $("#cc-bar"), t = $("#cc-pct"); if (b) b.style.width = `${Math.round(x * 100)}%`; if (t) t.textContent = `${Math.round(x * 100)}%`; },
+    tapNeeded: (on) => { const b = $("#cc-tap"); if (b) b.hidden = !on; }
+  };
+  try {
+    const out = await shrinkVideo(f, ui, CHAT_VIDEO); clipRun = null;
+    chat.att = { kind: "video", blob: out.blob, type: out.type, secs: out.secs, size: out.blob.size };
+  } catch (err) { clipRun = null; if (err.message !== "cancelled") toast(err.message, 6000); chat.att = null; }
+  chatTray(); chatComp();
+}
+function chatError(e) {
+  const c = e && e.code ? String(e.code) : "";
+  if (c === "permission-denied") return "We couldn't send that just now. Wait a moment and try again.";
+  return friendlyError(e);
+}
+
+/* ----- sending ----- */
+async function chatSend() {
+  if (chat.busy) return;
+  const input = $("#cc-text"), body = text(input.value, 1000), att = chat.att;
+  if (!chat.user || !input || (att && att.kind === "busy") || (!body && !att)) return;
+  chat.busy = true; chatComp(); input.value = "";      // the box is free at once; the words come back if the sending fails
+  let sent = false;
+  try {
+    let b64 = "", n = 0;
+    if (att && att.kind === "video") { b64 = await blobToBase64(att.blob); n = Math.ceil(b64.length / CLIP_PART); if (!n || n > CHAT_MAX_PARTS) throw new Error("This video is too big. Pick a shorter one."); }
+    const wait = chat.lock - Date.now(); if (wait > 0) await new Promise((r) => setTimeout(r, wait));      // the database allows one message every 2 seconds
+    chatListen();
+    const cref = db.doc(`chats/${chat.id}`), mref = db.collection(`chats/${chat.id}/messages`).doc(), ts = firebase.firestore.FieldValue.serverTimestamp();
+    if (!chat.known) { const s = await cref.get(); chat.known = true; chat.doc = s.exists ? s.data() : null; }
+    const last = body ? body.slice(0, 80) : att && att.kind === "image" ? "Sent a photo" : "Sent a video";
+    const about = chat.about ? { aboutId: text(chat.about.id, 40), aboutName: text(chat.about.name, 80), aboutPrice: Number(chat.about.price) || 0 } : {};
+    const batch = db.batch();
+    if (chat.doc) batch.update(cref, { updatedAt: ts, custAt: ts, lastText: last, lastFrom: "c", unreadShop: true, closed: false, ...about });
+    else batch.set(cref, { uid: chat.user.uid, email: chat.user.email, name: chat.name, ...about, createdAt: ts, updatedAt: ts, custAt: ts, lastText: last, lastFrom: "c", unreadShop: true, unreadCust: false, closed: false, blocked: false });
+    const msg = { from: "c", text: body, at: ts };
+    if (att && att.kind === "image") msg.image = att.data;
+    if (n) { msg.clip = n; msg.clipType = att.type; msg.secs = Math.round(att.secs); }
+    batch.set(mref, msg);
+    await batch.commit();
+    sent = true; chat.lock = Date.now() + 2300; chat.about = null; chat.att = null;
+    if (n) { chat.local.set(mref.id, URL.createObjectURL(att.blob)); chat.upl.set(mref.id, { b64, n, k: 0, failed: false }); chatTray(); chatUpload(mref.id); }
+    chatTray(); chatDrawMsgs();
+  } catch (e) { if (!sent && !input.value) input.value = body; toast(chatError(e), 6000); }
+  chat.busy = false; chatComp(); const t = $("#cc-text"); if (t) t.focus({ preventScroll: true });
+}
+async function chatUpload(msgId) {
+  const u = chat.upl.get(msgId); if (!u) return;
+  u.failed = false; u.k = 0; chatDrawMsgs();
+  try {
+    for (let k = 0; k < u.n; k++) {
+      u.k = k; chatDrawMsgs();
+      const ref = db.doc(`chats/${chat.id}/media/${msgId}_${k}`);
+      let have = false; try { have = (await ref.get()).exists; } catch (e) { /* offline: the write below will say so */ }
+      if (!have) await ref.set({ data: u.b64.slice(k * CLIP_PART, (k + 1) * CLIP_PART), part: k, of: u.n, at: firebase.firestore.FieldValue.serverTimestamp() });
+    }
+    chat.upl.delete(msgId); chat.clips.set(msgId, { status: "idle" });
+  } catch (e) { u.failed = true; toast("The video didn't finish sending. Tap it to try again.", 6000); }
+  chatDrawMsgs();
+}
+async function chatLoadClip(m) {
+  if (chat.local.has(m.id)) { chat.clips.set(m.id, { status: "ok", url: chat.local.get(m.id) }); chatDrawMsgs(); return; }
+  chat.clips.set(m.id, { status: "loading" }); chatDrawMsgs();
+  try {
+    const snaps = await Promise.all(Array.from({ length: m.clip }, (_, k) => db.doc(`chats/${chat.id}/media/${m.id}_${k}`).get()));
+    if (snaps.some((s) => !s.exists)) chat.clips.set(m.id, { status: "missing" });
+    else chat.clips.set(m.id, { status: "ok", url: URL.createObjectURL(clipBlob(snaps.map((s) => String(s.data().data || "")), m.clipType)) });
+  } catch (e) { chat.clips.set(m.id, { status: "missing" }); }
+  chatDrawMsgs();
+}
+
+/* ----- taps ----- */
+const chatScrim = $("#cc-scrim");
+chatScrim.addEventListener("click", (e) => {
+  if (e.target === chatScrim || e.target.closest("[data-cc-close]")) { closeChat(); return; }
+  if (e.target.closest("[data-cc-google]")) { chatSignIn(); return; }
+  if (e.target.closest("[data-cc-out]")) { auth.signOut().catch(() => {}); return; }
+  if (e.target.closest("[data-cc-copy]")) { const done = () => toast("Link copied. Open it in Chrome or Safari."); try { navigator.clipboard.writeText(location.href).then(done, () => toast(location.href, 9000)); } catch (e2) { toast(location.href, 9000); } return; }
+  if (e.target.closest("[data-cc-photo]")) { $("#cc-file-photo").click(); return; }
+  if (e.target.closest("[data-cc-video]")) { $("#cc-file-video").click(); return; }
+  if (e.target.closest("[data-cc-x]")) { if (chat.att && chat.att.kind === "busy") stopClip(); chat.att = null; chatTray(); chatComp(); return; }
+  if (e.target.closest("[data-cc-tap]")) { if (clipRun && clipRun.tap) clipRun.tap(); return; }
+  if (e.target.closest("[data-cc-noabout]")) { chat.about = null; chatDrawMsgs(); return; }
+  const pic = e.target.closest("[data-cc-pic]"); if (pic) { const m = chat.msgs.find((x) => x.id === pic.dataset.ccPic); if (m && m.image) openZoom({ list: [m.image], at: 0, alt: "Photo in the chat" }); return; }
+  const vid = e.target.closest("[data-cc-vid]"); if (vid) { const m = chat.msgs.find((x) => x.id === vid.dataset.ccVid); if (m) chatLoadClip(m); return; }
+  const retry = e.target.closest("[data-cc-retry]"); if (retry) chatUpload(retry.dataset.ccRetry);
+});
+chatScrim.addEventListener("change", (e) => { if (e.target.id === "cc-file-photo") chatPickPhoto(e.target); else if (e.target.id === "cc-file-video") chatPickVideo(e.target); });
+chatScrim.addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (e.target.id === "cc-form") chatSend();
+});
+$("#cc-btn").addEventListener("click", () => openChat());
+document.addEventListener("visibilitychange", chatRead);
+
+/* ----- a video from the album, shrunk to a small clip: the same way the shop admin does it ----- */
+let clipRun = null;
+const clipOk = () => typeof MediaRecorder !== "undefined" && typeof HTMLCanvasElement !== "undefined" && !!HTMLCanvasElement.prototype.captureStream;
+function clipMime() { for (const m of ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"]) { try { if (MediaRecorder.isTypeSupported(m)) return m; } catch (e) { /* next */ } } return ""; }
+function blobToBase64(blob) { return new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = () => no(r.error); r.readAsDataURL(blob); }); }
+function stopClip() { if (clipRun) { clipRun.abort(); clipRun = null; } }
+function shrinkVideo(file, ui, opt) {
+  return new Promise((resolve, reject) => {
+    const src = URL.createObjectURL(file), v = document.createElement("video");
+    let rec = null, actx = null, timer = 0, watchdog = 0, over = false;
+    const end = () => { over = true; clearInterval(watchdog); clearInterval(timer); try { v.pause(); } catch (e) { /* gone */ } if (actx) actx.close().catch(() => {}); v.removeAttribute("src"); v.load(); URL.revokeObjectURL(src); };
+    const fail = (msg) => { if (over) return; end(); if (rec && rec.state !== "inactive") { rec.onstop = null; try { rec.stop(); } catch (e) { /* done */ } } reject(new Error(msg)); };
+    clipRun = { abort: () => { if (!over) { end(); if (rec && rec.state !== "inactive") { rec.onstop = null; try { rec.stop(); } catch (e) { /* done */ } } reject(new Error("cancelled")); } }, tap: null };
+    v.playsInline = true; v.setAttribute("playsinline", ""); v.preload = "auto"; v.src = src;
+    v.onerror = () => fail("This video can't be read in this browser. Try another one.");
+    v.onloadedmetadata = () => {
+      const secs = Math.min(v.duration, opt.seconds);
+      if (!isFinite(secs) || secs < 0.5 || !v.videoWidth) { fail("This video can't be read in this browser. Try another one."); return; }
+      const k = Math.min(1, opt.side / Math.max(v.videoWidth, v.videoHeight)), w = Math.max(2, Math.round(v.videoWidth * k / 2) * 2), h = Math.max(2, Math.round(v.videoHeight * k / 2) * 2);
+      const cv = ui.canvas; cv.width = w; cv.height = h; const g = cv.getContext("2d");
+      const stream = cv.captureStream(24);
+      try { actx = new (window.AudioContext || window.webkitAudioContext)(); const s = actx.createMediaElementSource(v), d = actx.createMediaStreamDestination(); s.connect(d); d.stream.getAudioTracks().forEach((t) => stream.addTrack(t)); } catch (e) { actx = null; }
+      const mime = clipMime(), vbps = Math.max(250000, Math.min(1500000, Math.floor(opt.target * 8 / secs) - 64000)), chunks = [];
+      try { rec = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), videoBitsPerSecond: vbps, audioBitsPerSecond: 64000 }); } catch (e) { fail("This browser can't shrink videos. Send a photo instead."); return; }
+      rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+      rec.onerror = () => fail("The video could not be shrunk. Try another one.");
+      rec.onstop = () => {
+        if (over) return; end();
+        const type = /mp4/.test(rec.mimeType || mime) ? "video/mp4" : "video/webm", blob = new Blob(chunks, { type });
+        if (!blob.size) { reject(new Error("The video could not be shrunk. Try another one.")); return; }
+        if (blob.size > opt.target * 1.25) { reject(new Error("This video is still too big after shrinking. Pick a shorter one.")); return; }
+        resolve({ blob, type, secs });
+      };
+      let last = 0, lastAt = Date.now();
+      const draw = () => {
+        if (over) return;
+        g.drawImage(v, 0, 0, w, h);
+        const t = Math.min(v.currentTime, secs); ui.progress(t / secs);
+        if (t > last) { last = t; lastAt = Date.now(); }
+        if (v.ended || v.currentTime >= secs) { clearInterval(timer); setTimeout(() => { if (!over && rec.state !== "inactive") { try { rec.requestData(); } catch (e) { /* ok */ } rec.stop(); } }, 350); }
+      };
+      watchdog = setInterval(() => { if (Date.now() - lastAt > 20000) fail("The shrinking stopped. Keep this screen open and try again."); }, 2000);
+      const go = async () => { try { if (actx && actx.state === "suspended") await actx.resume(); await v.play(); ui.tapNeeded(false); rec.start(500); draw(); timer = setInterval(draw, 40); return true; } catch (e) { return false; } };
+      go().then((ok) => { if (!ok && !over) { ui.tapNeeded(true); clipRun.tap = () => { go().then((ok2) => { if (!ok2) fail("This browser did not let the video start. Try again."); }); }; } });
+    };
+  });
+}
 
 start();
 })();

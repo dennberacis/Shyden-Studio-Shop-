@@ -199,6 +199,17 @@ main { padding-top: 16px; padding-bottom: 24px; }
 .hello h2 { font-family: var(--display); font-size: 26px; }
 .code { display: inline-block; margin-top: 8px; padding: 4px 14px; border-radius: 10px; background: var(--soft); color: var(--accent-text); font-weight: 800; letter-spacing: .06em; font-size: 18px; }
 .back { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 12px; border: 0; background: none; color: var(--accent-text); font-weight: 700; min-height: 40px; padding: 0; }
+.acct { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding-top: 4px; padding-bottom: 10px; font-size: 13px; color: var(--muted); }
+.acct .who { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.acct .who i { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: #fff; font: 700 12px/28px var(--body, inherit); font-style: normal; text-align: center; }
+.acct .who span { min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
+.acct .who b { color: var(--ink); }
+.gbtn { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: #fff; color: #1f1f1f; font: inherit; font-weight: 600; font-size: 14px; box-shadow: 0 1px 2px rgba(0, 0, 0, .12); cursor: pointer; }
+.gbtn:disabled { opacity: .65; cursor: default; }
+.linkbtn { background: none; border: 0; padding: 0; font: inherit; color: var(--accent-text); font-weight: 700; text-decoration: underline; cursor: pointer; }
+.acct-note { font-size: 13px; color: var(--muted); }
+.acct-note.ok { color: var(--ink); }
+.acct .warn { flex-basis: 100%; margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--soft); color: var(--ink); line-height: 1.4; }
 footer { padding: 8px 0 28px; text-align: center; font-size: 12.5px; color: var(--faint); }
 </style>
 </head>
@@ -209,6 +220,7 @@ footer { padding: 8px 0 28px; text-align: center; font-size: 12.5px; color: var(
     <h1 id="shop-name">Shyden Studio</h1>
     <p class="muted" id="tagline"></p>
   </header>
+  <div class="wrap acct" id="acct" hidden></div>
   <nav class="tabsbar" aria-label="Pages"><div class="wrap tabs">
     <button type="button" class="tab" data-go="shop">Shop</button>
     <button type="button" class="tab" data-go="custom" id="tab-custom">Custom order</button>
@@ -225,6 +237,7 @@ footer { padding: 8px 0 28px; text-align: center; font-size: 12.5px; color: var(
 
 <script src="config.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 /* Shared helpers for the shop page and the admin panel. */
@@ -271,6 +284,7 @@ const ICON = {
   photo: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.800"/><path d="M21 16l-5-5-9 9"/></svg>',
   down: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>',
   bell: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.500 2h-15L6 17z"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>',
+  user: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.500 4.500-6.500 8-6.500s7 2 8 6.500"/></svg>',
   mute: '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 9-5.200M18 11v6l1.500 2H8"/><path d="M3 3l18 18"/></svg>'
 };
 const svg = (name, size = 20) => ICON[name].replaceAll("{s}", size);
@@ -322,6 +336,27 @@ function startFirebase(withAuth) {
   return { db, auth: withAuth ? firebase.auth() : null };
 }
 
+/* ---------- customer sign-in with Google ---------- */
+/* Google refuses to sign people in inside the Facebook, Messenger or Instagram browser, so we tell them to open the page in Chrome or Safari. */
+const IN_APP_BROWSER = /FBAN|FBAV|FB_IAB|FBIOS|Messenger|Instagram|MicroMessenger|TikTok|Snapchat|\bLine\//i.test(navigator.userAgent || "");
+function googleAccount(u) {
+  if (!u || !u.uid || !u.email || !(u.providerData || []).some((x) => x.providerId === "google.com")) return null;      // only Google sign-ins are customers
+  const email = String(u.email).slice(0, 120), name = text(u.displayName, 40) || text(email.split("@")[0], 40) || "Customer";
+  const parts = (name.match(/\S+/g) || [name]);
+  return { uid: u.uid, email, name, first: parts[0].slice(0, 20), initials: (parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : name.slice(0, 2)).toUpperCase() };
+}
+function signInWithGoogle(auth) {
+  const provider = new firebase.auth.GoogleAuthProvider();
+  try { provider.setCustomParameters({ prompt: "select_account" }); } catch (e) { /* ok */ }
+  return auth.signInWithPopup(provider);
+}
+/* a person closing the window is not an error worth showing */
+function signInProblem(err) {
+  const code = err && err.code ? String(err.code) : "";
+  if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request" || code === "auth/user-cancelled") return "";
+  return friendlyError(err);
+}
+
 /* ---------- pictures: shrink before they go into the database ---------- */
 function loadImage(src) {
   return new Promise((resolve, reject) => {
@@ -352,7 +387,10 @@ function friendlyError(err) {
   if (code === "auth/invalid-credential" || code === "auth/wrong-password" || code === "auth/user-not-found" || code === "auth/invalid-login-credentials") return "That email or password isn't right.";
   if (code === "auth/invalid-email") return "That email address doesn't look right.";
   if (code === "auth/too-many-requests") return "Too many tries. Wait a few minutes and try again.";
-  if (code === "auth/operation-not-allowed") return "Email sign-in isn't turned on in Firebase yet.";
+  if (code === "auth/operation-not-allowed") return "Sign-in isn't turned on in Firebase yet.";
+  if (code === "auth/popup-blocked") return "Your browser blocked the sign-in window. Allow pop-ups for this page and try again.";
+  if (code === "auth/unauthorized-domain") return "This website's address is not allowed for sign-in yet. The shop owner needs to add it in Firebase.";
+  if (code === "auth/account-exists-with-different-credential") return "That email already signed in another way.";
   if (code === "auth/user-disabled") return "This account is turned off in Firebase.";
   if (code === "resource-exhausted") return "The free daily limit was reached. Try again tomorrow.";
   return (err && err.message) || "Something went wrong.";
@@ -446,7 +484,7 @@ function cleanOrder(raw) {
     id: text(i && i.id, 64), name: text(i && i.name, 80) || "Item", price: num(i && i.price), qty: whole(i && i.qty, 99) || 1
   }));
   return {
-    code: text(r.code, 16), kind: r.kind === "custom" ? "custom" : "ready",
+    code: text(r.code, 16), kind: r.kind === "custom" ? "custom" : "ready", email: text(r.email, 120),
     name: text(r.name, 80), contact: text(r.contact, 120), method: r.method === "delivery" ? "delivery" : "pickup",
     address: text(r.address, 300), wanted: isDay(r.wanted) ? r.wanted : "",
     pay: r.pay === "gcash" ? "gcash" : "cash", payRef: text(r.payRef, 40), notes: text(r.notes, 600),
@@ -490,9 +528,9 @@ const CART = "shyden-shop-cart", PROFILE = "shyden-shop-profile", MINE = "shyden
 const state = {
   settings: { ...DEFAULTS }, products: new Map(), loaded: { settings: false, products: false }, problem: "",
   cat: "All", q: "", cart: new Map(Object.entries(LS.get(CART, {})).map(([k, v]) => [k, whole(v, 20)]).filter(([, v]) => v)),
-  mine: LS.get(MINE, []).filter((m) => m && /^[A-Za-z0-9_-]{6,64}$/.test(m.id)).slice(0, 30), view: "shop", just: "", photos: [], busy: false
+  mine: LS.get(MINE, []).filter((m) => m && /^[A-Za-z0-9_-]{6,64}$/.test(m.id)).slice(0, 30), view: "shop", just: "", photos: [], busy: false, user: null, cloud: [], cloudAt: 0
 };
-let db = null, stopTrack = null, loadTimer = 0;
+let db = null, auth = null, stopTrack = null, loadTimer = 0;
 const main = $("#main");
 
 /* ---------- start (called at the very end, once everything below exists) ---------- */
@@ -502,8 +540,9 @@ function start() {
     $("#cartbar").hidden = true;
     return;
   }
-  try { db = startFirebase(false).db; } catch (e) { state.problem = friendlyError(e); }
+  try { const fb = startFirebase(true); db = fb.db; auth = fb.auth; } catch (e) { state.problem = friendlyError(e); }
   if (db) listen();
+  if (auth) acctStart();
   route();
 }
 
@@ -547,6 +586,7 @@ function route() {
   else state.view = "shop";
   if (state.view === "custom" && state.loaded.settings && !state.settings.customOn) { location.hash = "shop"; return; }
   render(); window.scrollTo(0, 0);
+  if (state.view === "orders") loadCloud();
 }
 const go = (name) => { if (location.hash.slice(1) === name) route(); else location.hash = name; };
 $$(".tab").forEach((b) => b.addEventListener("click", () => go(b.dataset.go)));
@@ -645,7 +685,7 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#ove
 const radio = (name, value, label, on) => `<label><input type="radio" name="${name}" value="${value}"${on ? " checked" : ""}><span>${label}</span></label>`;
 function detailsFields(profile, askPay) {
   const s = state.settings;
-  return `<div class="field"><label for="f-name">Your name</label><input type="text" id="f-name" name="name" maxlength="80" autocomplete="name" required value="${esc(profile.name || "")}"></div>
+  return `<div class="field"><label for="f-name">Your name</label><input type="text" id="f-name" name="name" maxlength="80" autocomplete="name" required value="${esc(profile.name || (state.user ? state.user.name : ""))}"></div>
     <div class="field"><label for="f-contact">Phone number or Messenger name</label><input type="text" id="f-contact" name="contact" maxlength="120" autocomplete="tel" required value="${esc(profile.contact || "")}"><span class="hint">So we can reach you about your order.</span></div>
     <div class="field"><span class="lbl">How will you get it?</span><div class="seg" role="radiogroup" aria-label="Pickup or delivery">${radio("method", "pickup", "Pick up", profile.method !== "delivery")}${radio("method", "delivery", "Delivery", profile.method === "delivery")}</div>
       <span class="hint" id="m-note"></span></div>
@@ -689,11 +729,13 @@ function openCart() {
       <div class="field"><label for="f-notes">Notes (optional)</label><textarea id="f-notes" name="notes" maxlength="600" placeholder="Colors, packaging, anything we should know"></textarea></div>
       <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
       <div class="sum" id="cart-sum"></div>
+      <div class="acct-note" id="acct-note-cart"></div>
       ${closed ? `<div class="err">${esc(state.settings.closedMsg)}</div>` : ""}
       <div class="err" id="cart-err" role="alert" hidden></div>
       <button type="submit" class="btn primary block" id="cart-go"${closed ? " disabled" : ""}>Place order</button>
       <p class="small faint" style="text-align:center">We only use your details to fill this order.</p>
     </form>`);
+  acctNoteDraw();
   const form = $("#cart-form");
   form.onsync = renderCartLines;
   wireDetails(form, () => totals(form).total, true);
@@ -733,6 +775,7 @@ function makeCode() {
 const slow = (promise, ms) => Promise.race([promise, new Promise((resolve) => setTimeout(() => resolve("slow"), ms))]);
 
 async function sendOrder(order) {
+  if (state.user) { order.uid = state.user.uid; order.email = state.user.email; }      // saved to the customer's Google account
   const ref = db.collection("orders").doc();
   const write = ref.set(order);
   write.catch(() => {});
@@ -806,11 +849,13 @@ function renderCustom() {
       ${detailsFields(profile, "custom")}
       <div class="field"><label for="c-notes">Anything else? (optional)</label><textarea id="c-notes" name="notes" maxlength="600"></textarea></div>
       <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <div class="acct-note" id="acct-note-custom"></div>
       ${s.closed ? `<div class="err">${esc(s.closedMsg)}</div>` : ""}
       <div class="err" id="custom-err" role="alert" hidden></div>
       <button type="submit" class="btn primary block" id="custom-go"${s.closed ? " disabled" : ""}>Send my request</button>
       <p class="small faint" style="text-align:center">Sending a request is free. There's no payment until you accept the price.</p>
     </form></div><input type="file" id="pic-file" accept="image/*" hidden>`;
+  acctNoteDraw();
   const form = $("#custom-form");
   wireDetails(form, () => 0, false);
   renderPics();
@@ -845,20 +890,76 @@ function submitCustom(form) {
 }
 
 /* ---------- my orders and tracking ---------- */
+function allOrders() {      // this phone's orders and the ones saved to the Google account, newest first, each once
+  const seen = new Map();
+  for (const m of [...state.cloud, ...state.mine]) if (!seen.has(m.id)) seen.set(m.id, m);
+  return [...seen.values()].sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 60);
+}
 function renderOrders() {
-  if (!state.mine.length) {
-    main.innerHTML = `<div class="empty"><div style="color:var(--accent-text);margin-bottom:8px">${svg("bag", 44)}</div><h3>No orders on this phone yet</h3><p>When you order here, it shows up on this page so you can follow it. Have a tracking link from us? Just open it.</p><p style="margin-top:14px"><button class="btn primary" type="button" data-go="shop">Start shopping</button></p></div>`;
+  const list = allOrders();
+  if (!list.length) {
+    main.innerHTML = `<div class="empty"><div style="color:var(--accent-text);margin-bottom:8px">${svg("bag", 44)}</div><h3>${state.user ? "No orders in your account yet" : "No orders on this phone yet"}</h3><p>When you order here, it shows up on this page so you can follow it. Have a tracking link from us? Just open it.</p>${state.user ? "" : `<p class="small muted" style="margin-top:10px">Sign in with Google (at the top) to keep your orders on any phone.</p>`}<p style="margin-top:14px"><button class="btn primary" type="button" data-go="shop">Start shopping</button></p></div>`;
     return;
   }
-  main.innerHTML = `<div class="olist">${state.mine.map((m) => `<button type="button" class="orow" data-track="${esc(m.id)}"><div class="top2"><b>${esc(m.code || "Order")}</b><span class="pill" data-st="${esc(m.id)}">…</span></div><span class="small muted">${m.kind === "custom" ? "Custom order" : "Shop order"} · ${esc(fmtWhen(m.at))}</span></button>`).join("")}</div>
-    <p class="small faint" style="margin-top:14px">Orders are remembered on this phone only.</p>`;
-  for (const m of state.mine.slice(0, 12)) {
+  main.innerHTML = `<div class="olist">${list.map((m) => `<button type="button" class="orow" data-track="${esc(m.id)}"><div class="top2"><b>${esc(m.code || "Order")}</b><span class="pill" data-st="${esc(m.id)}">…</span></div><span class="small muted">${m.kind === "custom" ? "Custom order" : "Shop order"} · ${esc(fmtWhen(m.at))}</span></button>`).join("")}</div>
+    <p class="small faint" style="margin-top:14px">${state.user ? "Your orders are saved to your Google account, so they show up on any phone you sign in on." : "Orders are remembered on this phone only. Sign in with Google to keep them on any phone."}</p>`;
+  for (const m of list.slice(0, 12)) {
     db && db.doc(`orders/${m.id}`).get().then((snap) => {
       const el = main.querySelector(`[data-st="${CSS.escape(m.id)}"]`); if (!el) return;
       if (!snap.exists) { el.textContent = "Not found"; el.className = "pill plain"; return; }
       const o = cleanOrder(snap.data()); el.textContent = STAGE[o.status].label; el.className = `pill ${STAGE[o.status].tone}`;
     }).catch(() => { const el = main.querySelector(`[data-st="${CSS.escape(m.id)}"]`); if (el) el.textContent = ""; });
   }
+}
+
+/* ---------- sign in with Google: orders and chat are saved to the customer's account ---------- */
+let signing = false;
+function acctStart() {
+  const bar = $("#acct");
+  bar.addEventListener("click", (e) => {
+    if (e.target.closest("[data-signin]")) signIn();
+    else if (e.target.closest("[data-signout]")) auth.signOut().catch(() => {});
+    else if (e.target.closest("[data-copylink]")) { const done = () => toast("Link copied. Open it in Chrome or Safari."); try { navigator.clipboard.writeText(location.href).then(done, () => toast(location.href, 9000)); } catch (err) { toast(location.href, 9000); } }
+  });
+  document.addEventListener("click", (e) => { if (e.target.closest("#sheet [data-signin], #main [data-signin]")) signIn(); });
+  auth.onAuthStateChanged((u) => {
+    state.user = googleAccount(u); signing = false; state.cloud = []; state.cloudAt = 0;
+    acctDraw(); acctNoteDraw();
+    if (state.view === "orders") { renderOrders(); loadCloud(); }
+    const f = $("#f-name"); if (f && !f.value && state.user) f.value = state.user.name;
+  });
+  acctDraw();
+}
+async function signIn() {
+  if (signing || !auth) return;
+  signing = true; acctDraw();
+  try { await signInWithGoogle(auth); }
+  catch (e) { const m = signInProblem(e); if (m) toast(m, 7000); }
+  signing = false; acctDraw();
+}
+function acctDraw() {
+  const bar = $("#acct"); if (!bar) return;
+  const u = state.user; bar.hidden = false;
+  if (u) { bar.innerHTML = `<span class="who"><i aria-hidden="true">${esc(u.initials)}</i><span>Signed in as <b>${esc(u.name)}</b><br>${esc(u.email)}</span></span><button type="button" class="linkbtn" data-signout>Sign out</button>`; return; }
+  const warn = IN_APP_BROWSER ? `<p class="warn">You opened this page inside another app (like Facebook or Messenger), and Google does not allow sign-in there. Tap the menu (the three dots) and choose <b>Open in browser</b>, or <button type="button" class="linkbtn" data-copylink>copy the link</button> and open it in Chrome or Safari.</p>` : "";
+  bar.innerHTML = `<button type="button" class="gbtn" data-signin${signing ? " disabled" : ""}>${svg("user", 18)}<span>${signing ? "Opening Google…" : "Sign in with Google"}</span></button><span>to save your orders on any phone</span>${warn}`;
+}
+function acctNoteDraw() {
+  const u = state.user;
+  $$(".acct-note").forEach((el) => {
+    el.className = `acct-note${u ? " ok" : ""}`;
+    el.innerHTML = u ? `This order will be saved to your account (${esc(u.email)}), so you can follow it on any phone.` : `Want to follow this order on any phone? <button type="button" class="linkbtn" data-signin>Sign in with Google</button> before you send it.`;
+  });
+}
+async function loadCloud() {
+  if (!db || !state.user || Date.now() - state.cloudAt < 1500) return;
+  const uid = state.user.uid; state.cloudAt = Date.now();
+  try {
+    const snap = await db.collection("orders").where("uid", "==", uid).get();
+    if (!state.user || state.user.uid !== uid) return;
+    state.cloud = []; snap.forEach((d) => { const o = cleanOrder(d.data()); state.cloud.push({ id: d.id, code: o.code, kind: o.kind, at: o.createdAt || Date.now() }); });
+  } catch (e) { /* the phone's own list still shows */ }
+  if (state.view === "orders") renderOrders();
 }
 main.addEventListener("click", (e) => { const t = e.target.closest("[data-track]"); if (t) go(`track=${t.dataset.track}`); });
 
