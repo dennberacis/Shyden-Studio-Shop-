@@ -477,6 +477,14 @@ function videoOf(raw) {
   }
   return { kind: "link", href: u.href, host };
 }
+/* What an order is called on the screen: the product, not the code. */
+function orderTitle(o) {
+  if (!o) return "";
+  if (o.kind === "custom") return String((o.custom && o.custom.design) || "").replace(/\s+/g, " ").trim().slice(0, 60) || "Custom order";
+  const items = Array.isArray(o.items) ? o.items : []; if (!items.length) return "Shop order";
+  const one = (i) => `${i.name}${i.qty > 1 ? ` ×${i.qty}` : ""}`;
+  return items.length === 1 ? one(items[0]) : `${one(items[0])} + ${items.length - 1} more`;
+}
 function cleanOrder(raw) {
   const r = raw && typeof raw === "object" ? raw : {};
   const c = r.custom && typeof r.custom === "object" ? r.custom : {};
@@ -901,14 +909,14 @@ function renderOrders() {
     main.innerHTML = `<div class="empty"><div style="color:var(--accent-text);margin-bottom:8px">${svg("bag", 44)}</div><h3>${state.user ? "No orders in your account yet" : "No orders on this phone yet"}</h3><p>When you order here, it shows up on this page so you can follow it. Have a tracking link from us? Just open it.</p>${state.user ? "" : `<p class="small muted" style="margin-top:10px">Sign in with Google (at the top) to keep your orders on any phone.</p>`}<p style="margin-top:14px"><button class="btn primary" type="button" data-go="shop">Start shopping</button></p></div>`;
     return;
   }
-  main.innerHTML = `<div class="olist">${list.map((m) => `<button type="button" class="orow" data-track="${esc(m.id)}"><div class="top2"><b>${esc(m.code || "Order")}</b><span class="pill" data-st="${esc(m.id)}">…</span></div><span class="small muted">${m.kind === "custom" ? "Custom order" : "Shop order"} · ${esc(fmtWhen(m.at))}</span></button>`).join("")}</div>
+  main.innerHTML = `<div class="olist">${list.map((m) => `<button type="button" class="orow" data-track="${esc(m.id)}"><div class="top2"><b data-ti="${esc(m.id)}">Order</b><span class="pill" data-st="${esc(m.id)}">…</span></div><span class="small muted">${m.kind === "custom" ? "Custom order" : "Shop order"} · ${esc(fmtWhen(m.at))}</span></button>`).join("")}</div>
     <p class="small faint" style="margin-top:14px">${state.user ? "Your orders are saved to your Google account, so they show up on any phone you sign in on." : "Orders are remembered on this phone only. Sign in with Google to keep them on any phone."}</p>`;
   for (const m of list.slice(0, 12)) {
     db && db.doc(`orders/${m.id}`).get().then((snap) => {
-      const el = main.querySelector(`[data-st="${CSS.escape(m.id)}"]`); if (!el) return;
-      if (!snap.exists) { el.textContent = "Not found"; el.className = "pill plain"; return; }
-      const o = cleanOrder(snap.data()); el.textContent = STAGE[o.status].label; el.className = `pill ${STAGE[o.status].tone}`;
-    }).catch(() => { const el = main.querySelector(`[data-st="${CSS.escape(m.id)}"]`); if (el) el.textContent = ""; });
+      const el = main.querySelector(`[data-st="${CSS.escape(m.id)}"]`), ti = main.querySelector(`[data-ti="${CSS.escape(m.id)}"]`); if (!el) return;
+      if (!snap.exists) { el.textContent = "Not found"; el.className = "pill plain"; if (ti) ti.textContent = m.code || "Order"; return; }
+      const o = cleanOrder(snap.data()); el.textContent = STAGE[o.status].label; el.className = `pill ${STAGE[o.status].tone}`; if (ti) ti.textContent = orderTitle(o) || m.code || "Order";
+    }).catch(() => { const el = main.querySelector(`[data-st="${CSS.escape(m.id)}"]`), ti = main.querySelector(`[data-ti="${CSS.escape(m.id)}"]`); if (el) el.textContent = ""; if (ti) ti.textContent = m.code || "Order"; });
   }
 }
 

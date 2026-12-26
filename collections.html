@@ -257,22 +257,35 @@ main { padding-top: 6px; padding-bottom: 30px; }
 footer { padding: 6px 0 30px; text-align: center; font-size: 12.5px; color: var(--faint); }
 
 /* ----- chat with the shop ----- */
-.cc-btn { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 30; display: inline-flex; align-items: center; gap: 10px; height: 52px; padding: 0 20px 0 16px; border: 0; border-radius: 99px; background: var(--accent); color: var(--on-accent); font: 700 16px var(--font); box-shadow: 0 8px 24px rgba(40, 10, 70, .28); cursor: pointer; }
+.cc-dock { position: fixed; left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 30; display: flex; justify-content: flex-end; gap: 10px; pointer-events: none; }
+.cc-dock > * { pointer-events: auto; }
+.cc-btn { position: relative; flex: none; display: inline-flex; align-items: center; gap: 10px; height: 52px; padding: 0 20px 0 16px; border: 0; border-radius: 99px; background: var(--accent); color: var(--on-accent); font: 700 16px var(--font); box-shadow: 0 8px 24px rgba(40, 10, 70, .28); cursor: pointer; }
 .cc-btn[hidden] { display: none; }
+.mo-btn { padding: 0 18px 0 14px; background: var(--surface); color: var(--accent-text); border: 1px solid var(--line); box-shadow: 0 6px 18px rgba(40, 10, 70, .18); }
+@media (max-width: 359px) { .mo-btn span { display: none; } .mo-btn { padding: 0 16px; } }
+.mo-list { gap: 10px; }
+.mo-row { display: grid; gap: 4px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--bg); color: var(--ink); text-decoration: none; }
+.mo-row:active { background: var(--soft); }
+.mo-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.mo-top b { min-width: 0; overflow-wrap: anywhere; font-size: 16px; }
+.mo-meta { color: var(--muted); font-size: 13px; }
+.mo-empty { margin: 28px 8px; text-align: center; color: var(--muted); font-size: 15px; line-height: 1.5; }
+.mo-empty b { display: block; margin-bottom: 6px; color: var(--ink); font: 700 18px var(--display); }
+.mo-foot .btn { text-decoration: none; }
 .cc-btn i { position: absolute; top: -5px; right: -1px; min-width: 22px; height: 22px; padding: 0 6px; display: grid; place-items: center; border-radius: 99px; background: var(--bad); color: #fff; border: 2px solid var(--bg); font: 700 12px var(--font); font-style: normal; }
 .cc-btn i[hidden] { display: none; }
 body.cc-on footer { padding-bottom: 96px; }
 .cc-scrim { position: fixed; inset: 0; z-index: 55; display: flex; align-items: flex-end; justify-content: center; background: var(--scrim); }
 .cc-scrim[hidden] { display: none; }
-.cc-panel { width: 100%; max-width: 540px; height: min(88vh, 780px); height: min(88dvh, 780px); display: flex; flex-direction: column; background: var(--surface); color: var(--ink); border-radius: 22px 22px 0 0; box-shadow: 0 -10px 40px rgba(0, 0, 0, .25); overflow: hidden; }
-.cc-head { display: flex; align-items: flex-start; gap: 12px; padding: 18px 16px 12px; border-bottom: 1px solid var(--line); }
+.cc-panel { width: 100%; max-width: 600px; height: min(97vh, 920px); height: min(97dvh, 920px); max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 6px); display: flex; flex-direction: column; background: var(--surface); color: var(--ink); border-radius: 22px 22px 0 0; box-shadow: 0 -10px 40px rgba(0, 0, 0, .25); overflow: hidden; }
+.cc-head { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }
 .cc-head div { flex: 1; min-width: 0; }
 .cc-head h2 { margin: 0; font: 700 19px var(--display); overflow-wrap: anywhere; }
 .cc-head p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
 .cc-x { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 12px; background: var(--soft); color: var(--accent-text); cursor: pointer; }
 .cc-msgs { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
-.cc-about { display: flex; align-items: center; gap: 12px; border: 1px solid var(--line); border-radius: 14px; padding: 10px; background: var(--bg); font-size: 14px; }
-.cc-about img { width: 48px; height: 48px; border-radius: 10px; object-fit: cover; flex: none; }
+.cc-about { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 14px; padding: 8px 10px; background: var(--bg); font-size: 14px; }
+.cc-about img { width: 40px; height: 40px; border-radius: 10px; object-fit: cover; flex: none; }
 .cc-about div { flex: 1; min-width: 0; }
 .cc-about b { display: block; overflow-wrap: anywhere; }
 .cc-about span { color: var(--muted); font-size: 13px; }
@@ -349,10 +362,11 @@ body.cc-on footer { padding-bottom: 96px; }
   </main>
   <section class="happy" id="happy" aria-labelledby="happy-h" hidden><div class="wrap"><p class="eyebrow">Happy customers</p><h2 id="happy-h">Made with love, loved by you</h2><div class="hrow" id="hrow"></div></div></section>
   <footer class="wrap" id="foot"></footer>
-  <button type="button" class="cc-btn" id="cc-btn" hidden></button>
+  <div class="cc-dock" id="cc-dock"><button type="button" class="cc-btn mo-btn" id="mo-btn" hidden></button><button type="button" class="cc-btn" id="cc-btn" hidden></button></div>
 </div>
 <div class="zoom" id="zoom" hidden role="dialog" aria-modal="true" aria-label="Picture, full screen"><div class="zoom-scroll" id="zoom-scroll"><img id="zoom-img" alt=""></div><button type="button" class="zoom-nav prev" data-z="-1" aria-label="Previous picture"></button><button type="button" class="zoom-nav next" data-z="1" aria-label="Next picture"></button><button type="button" class="zoom-x" data-zx aria-label="Close the big picture"></button><p class="zoom-hint" id="zoom-hint">Tap the picture to zoom in</p></div>
 <div class="overlay" id="overlay" hidden><div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-labelledby="v-name"></div></div>
+<div class="cc-scrim" id="mo-scrim" hidden><section class="cc-panel" id="mo-panel" role="dialog" aria-modal="true" aria-labelledby="mo-h"></section></div>
 <div class="cc-scrim" id="cc-scrim" hidden><section class="cc-panel" id="cc-panel" role="dialog" aria-modal="true" aria-labelledby="cc-h"></section></div>
 <canvas id="cc-cv" hidden aria-hidden="true"></canvas>
 
@@ -598,6 +612,14 @@ function videoOf(raw) {
   }
   return { kind: "link", href: u.href, host };
 }
+/* What an order is called on the screen: the product, not the code. */
+function orderTitle(o) {
+  if (!o) return "";
+  if (o.kind === "custom") return String((o.custom && o.custom.design) || "").replace(/\s+/g, " ").trim().slice(0, 60) || "Custom order";
+  const items = Array.isArray(o.items) ? o.items : []; if (!items.length) return "Shop order";
+  const one = (i) => `${i.name}${i.qty > 1 ? ` ×${i.qty}` : ""}`;
+  return items.length === 1 ? one(items[0]) : `${one(items[0])} + ${items.length - 1} more`;
+}
 function cleanOrder(raw) {
   const r = raw && typeof raw === "object" ? raw : {};
   const c = r.custom && typeof r.custom === "object" ? r.custom : {};
@@ -670,7 +692,7 @@ function start() {
   applyHash();
   try { const fb = startFirebase(true); db = fb.db; auth = fb.auth; } catch (e) { state.problem = friendlyError(e); }
   if (db) listen();
-  chatStart();
+  chatStart(); ordersStart();
   render();
 }
 function listen() {
@@ -916,10 +938,7 @@ function showViewer(focusClose) {
       + (angles ? angles.map((a, k) => tile(k + 1, `<img src="${a}" alt="">`, `Variant ${k + 1} of ${angles.length}`)).join("") : Array.from({ length: slots }, () => '<span class="v-thumb sk" aria-hidden="true"></span>').join(""))
       + "</div>" : "";
   const expand = !playing && shotImg ? `<button type="button" class="icon-btn v-expand" data-zoom aria-label="Make the picture bigger"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button>` : "";
-  const link = messengerUrl(state.settings.messenger);
-  const direct = /^https:\/\/m\.me\//i.test(link);
-  const askBtn = db ? `<button type="button" class="btn soft block" data-ask>${svg("chat", 20)} Ask about this design</button>` : "";
-  const order = (link || askBtn) ? `<div class="v-order">${link ? `<a class="btn primary block" href="${esc(link)}" target="_blank" rel="noopener noreferrer" data-order>${svg("chat", 20)} ${p.soldOut ? "Ask when it's back" : "Order on Messenger"}</a><p class="small faint">${direct ? "We copy your message for you. Just paste it in the chat." : "We copy your message for you. On our page, tap Message and paste it."}</p>` : ""}${askBtn}</div>` : "";
+  const order = db ? `<div class="v-order"><button type="button" class="btn primary block" data-ask>${svg("chat", 20)} ${p.soldOut ? "Ask when it's back" : "Ask about this design"}</button></div>` : "";
   const html = `<div class="v-photo${playing ? " playing" : ""}${onVideo ? " on-video" : ""}">${stage}
       ${many ? `<button type="button" class="nav prev" data-nav="-1" aria-label="Previous design">${ICO.left}</button><button type="button" class="nav next" data-nav="1" aria-label="Next design">${ICO.right}</button><span class="v-count">${i + 1} / ${n}</span>` : ""}
       ${p.soldOut ? '<span class="pill bad v-out">Sold out</span>' : ""}
@@ -953,12 +972,6 @@ function closeViewer() {
   hideViewer();
 }
 function syncViewer() { if (isOpen()) showViewer(false); }
-/* the customer's message: it is copied, then Messenger opens and they paste it */
-function orderOnMessenger() {
-  const p = state.products.get(state.open); if (!p) return;
-  const shop = state.settings.name, msg = p.soldOut ? `Hi ${shop}! Will the ${p.name} (${peso(p.price)}) be back in stock?` : `Hi ${shop}! I'd like to order the ${p.name} (${peso(p.price)}). Is it available?`;
-  copyText(msg).then((ok) => toast(ok ? "Your message is copied. Paste it in the chat." : "Opening Messenger. Tell us which design you want.", 5000));
-}
 /* ---------- the full screen picture: tap to zoom, scroll to look around ---------- */
 const zoomOpen = () => !zoomEl.hidden;
 let zoomList = [], zoomAt = 0, zoomPushed = false, zoomAlt = "", zoomFrom = null;
@@ -1019,7 +1032,6 @@ overlay.addEventListener("click", (e) => {
   if (e.target === overlay || e.target.closest("[data-close]")) { closeViewer(); return; }
   const nav = e.target.closest("[data-nav]"); if (nav) { step(Number(nav.dataset.nav)); return; }
   if (e.target.closest("[data-ask]")) { const ap = state.products.get(state.open); openChat(ap ? { id: state.open, name: ap.name, price: ap.price } : null); return; }
-  if (e.target.closest("[data-order]")) { orderOnMessenger(); return; }      // no preventDefault: the link itself opens Messenger, so a pop-up blocker cannot stop it
   if (e.target.closest("[data-zoom]")) { openZoom(); return; }
   if (e.target.matches(".v-photo > img")) { if (state.shot === -1) { const pb = $("[data-play]", viewer); if (pb) pb.click(); } else openZoom(); return; }   // a tap on the photo makes it big; on the video's poster it plays
   if (e.target.closest("[data-play]")) { state.vplay = true; showViewer(false); const vf = $("video.v-frame", viewer); if (vf) vf.focus({ preventScroll: true }); return; }
@@ -1028,6 +1040,7 @@ overlay.addEventListener("click", (e) => {
 document.addEventListener("keydown", (e) => {
   if (zoomOpen()) { if (e.key === "Escape") closeZoom(); else if (e.key === "ArrowLeft") zoomStep(-1); else if (e.key === "ArrowRight") zoomStep(1); return; }
   if (chat.open) { if (e.key === "Escape") closeChat(); return; }
+  if (mo.open) { if (e.key === "Escape") closeOrders(); return; }
   if (!isOpen()) return;
   if (e.key === "Escape") closeViewer(); else if (e.key === "ArrowLeft") step(-1); else if (e.key === "ArrowRight") step(1);
 });
@@ -1065,6 +1078,76 @@ function chatWho(acct) {
   chatDot();
   if (chat.open) { chatHead(); chatFoot(); chatDrawMsgs(); }
 }
+/* ---------- my orders: the orders saved to the customer's Google account, plus the ones made on this phone ---------- */
+const MINE_KEY = "shyden-shop-orders";      // the same list the order page keeps on this phone
+const STAGE = { new: ["Received", ""], quoted: ["Quote ready", "warn"], confirmed: ["Confirmed", "good"], making: ["Being made", "good"], ready: ["Ready", "good"], done: ["Completed", "good"], cancelled: ["Cancelled", "bad"] };
+const mo = { open: false, ready: false, user: null, cloud: [], stat: new Map(), loading: false, signing: false, seq: 0, from: null };
+function moLocal() {
+  try { const v = JSON.parse(localStorage.getItem(MINE_KEY)); return (Array.isArray(v) ? v : []).filter((m) => m && /^[A-Za-z0-9_-]{6,64}$/.test(m.id)).slice(0, 30).map((m) => ({ id: m.id, code: text(m.code, 20), kind: m.kind === "custom" ? "custom" : "ready", at: Number(m.at) || 0 })); }
+  catch (e) { return []; }
+}
+function moAll() {
+  const seen = new Map(); for (const m of [...mo.cloud, ...moLocal()]) if (!seen.has(m.id)) seen.set(m.id, m);
+  return [...seen.values()].sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 40);
+}
+function ordersStart() {
+  if (!db || !auth) return;
+  const b = $("#mo-btn"); b.innerHTML = `${svg("bag", 22)}<span>My orders</span>`; b.setAttribute("aria-label", "My orders"); b.hidden = false;
+  document.body.classList.add("cc-on");
+  auth.onAuthStateChanged((u) => { mo.user = googleAccount(u); mo.ready = true; mo.cloud = []; if (mo.open) { moDraw(); moLoad(); } });
+}
+async function moLoad() {
+  const seq = ++mo.seq, uid = mo.user && mo.user.uid; mo.loading = true; moDraw();
+  try {
+    if (uid) {
+      const snap = await db.collection("orders").where("uid", "==", uid).get(); if (seq !== mo.seq) return;
+      mo.cloud = []; snap.forEach((d) => { const o = cleanOrder(d.data()); mo.cloud.push({ id: d.id, code: o.code, kind: o.kind, at: o.createdAt || 0, status: o.status, total: o.total, items: o.items, custom: o.custom }); });
+    }
+    const cloudIds = new Set(mo.cloud.map((m) => m.id));
+    await Promise.all(moLocal().filter((m) => !cloudIds.has(m.id)).slice(0, 12).map((m) => db.doc(`orders/${m.id}`).get().then((sn) => { mo.stat.set(m.id, sn.exists ? cleanOrder(sn.data()) : null); }).catch(() => {})));
+  } catch (e) { /* the orders saved on this phone still show */ }
+  if (seq !== mo.seq) return; mo.loading = false; moDraw();
+}
+function moRow(m) {
+  const info = m.status ? m : mo.stat.get(m.id), st = info && info.status ? STAGE[info.status] : null, total = info && info.total > 0 ? ` · ${peso(info.total)}` : "";
+  const pill = st ? `<span class="pill ${st[1]}">${st[0]}</span>` : mo.stat.has(m.id) ? '<span class="pill plain">Not found</span>' : "";
+  return `<a class="mo-row" href="index.html#track=${esc(m.id)}"><span class="mo-top"><b>${esc(orderTitle(info) || "Order")}</b>${pill}</span><span class="mo-meta">${m.kind === "custom" ? "Custom order" : "Shop order"} · ${esc(fmtWhen(m.at))}${total}</span></a>`;
+}
+function moDraw() {
+  const panel = $("#mo-panel"); if (!panel || !mo.open) return;
+  const act = document.activeElement, inside = !!act && panel.contains(act), key = inside ? ["data-mo-close", "data-mo-google", "data-mo-out"].find((k) => act.hasAttribute(k)) : "";
+  const list = moAll(), u = mo.user;
+  const body = !mo.ready || (mo.loading && !list.length) ? '<div class="spin" role="status" aria-label="Loading"></div>'
+    : list.length ? list.map(moRow).join("")
+    : `<div class="mo-empty"><b>${u ? "No orders in your account yet" : "No orders on this phone yet"}</b>${u ? "When you place an order while signed in, it shows up here on any phone." : "Sign in with Google to see the orders saved to your account."}</div>`;
+  const warn = IN_APP_BROWSER && !u ? '<p class="cc-warn">You opened this page inside another app (like Facebook or Messenger). Google does not allow sign-in there. Open this page in Chrome or Safari to sign in.</p>' : "";
+  const foot = u ? `<p class="cc-hint">Signed in as ${esc(u.email)}. <button type="button" class="cc-link" data-mo-out>Sign out</button></p>`
+    : `<b class="cc-gt">Keep your orders on any phone</b>${warn}<button type="button" class="cc-google" data-mo-google${mo.signing ? " disabled" : ""}>${svg("user", 20)}<span>${mo.signing ? "Opening Google…" : "Continue with Google"}</span></button>`;
+  panel.innerHTML = `<header class="cc-head"><div><h2 id="mo-h">My orders</h2><p>${u ? `<span class="cc-who"><i aria-hidden="true">${esc(u.initials)}</i><span><b>${esc(u.name)}</b><br>${esc(u.email)}</span></span>` : "Tap an order to see where it is."}</p></div><button type="button" class="cc-x" data-mo-close aria-label="Close">${svg("x", 20)}</button></header>
+    <div class="cc-msgs mo-list">${body}</div><div class="cc-foot mo-foot"><div class="cc-comp">${foot}<a class="btn soft block" href="index.html">${svg("bag", 20)} Go to the order page</a></div></div>`;
+  if (inside) { const n = (key && panel.querySelector(`[${key}]`)) || panel.querySelector("[data-mo-close]"); if (n) n.focus({ preventScroll: true }); }      // the list redraws as orders arrive: keep the keyboard focus where it was
+}
+function openOrders() {
+  if (mo.open || !db) return;
+  mo.open = true; mo.from = document.activeElement; $("#mo-scrim").hidden = false; $("#app").inert = true; document.body.style.overflow = "hidden";
+  moDraw(); moLoad(); const x = $("[data-mo-close]", $("#mo-panel")); if (x) x.focus({ preventScroll: true });
+}
+function closeOrders() {
+  if (!mo.open) return; mo.open = false; mo.seq++; $("#mo-scrim").hidden = true; $("#mo-panel").innerHTML = ""; $("#app").inert = false; document.body.style.overflow = "";
+  const back = mo.from && document.contains(mo.from) ? mo.from : $("#mo-btn"); if (back) back.focus({ preventScroll: true });
+}
+async function moSignIn() {
+  if (mo.signing || !auth) return; mo.signing = true; moDraw();
+  try { await signInWithGoogle(auth); } catch (e) { const m = signInProblem(e); if (m) toast(m, 7000); }
+  mo.signing = false; if (mo.open && !mo.user) moDraw();
+}
+$("#mo-btn").addEventListener("click", openOrders);
+$("#mo-scrim").addEventListener("click", (e) => {
+  if (e.target.id === "mo-scrim" || e.target.closest("[data-mo-close]")) closeOrders();
+  else if (e.target.closest("[data-mo-google]")) moSignIn();
+  else if (e.target.closest("[data-mo-out]")) auth.signOut().catch(() => {});
+});
+
 async function chatSignIn() {
   if (chat.signing || !auth) return;
   chat.signing = true; chatFoot();
@@ -1135,8 +1218,8 @@ function chatTray() {
   const t = $("#cc-tray"); if (!t) return; const a = chat.att;
   if (!a) { t.innerHTML = ""; return; }
   const x = `<button type="button" class="cc-ax" data-cc-x aria-label="Remove">${svg("x", 14)}</button>`;
-  if (a.kind === "image") t.innerHTML = `<div class="cc-att"><img src="${a.data}" alt=""><div class="txt"><b>Photo</b><small>Ready to send</small></div>${x}</div>`;
-  else if (a.kind === "video") t.innerHTML = `<div class="cc-att"><span class="ico">${IC_VIDEO}</span><div class="txt"><b>Video</b><small>${Math.round(a.secs)} s · ${(a.size / 1000000).toFixed(1)} MB · ready to send</small></div>${x}</div>`;
+  if (a.kind === "image") t.innerHTML = `<div class="cc-att"><img src="${a.data}" alt=""><div class="txt"><b>Photo</b><small>${chat.busy ? "Sending…" : "Not sent yet. Tap Send to try again."}</small></div>${x}</div>`;
+  else if (a.kind === "video") t.innerHTML = `<div class="cc-att"><span class="ico">${IC_VIDEO}</span><div class="txt"><b>Video</b><small>${Math.round(a.secs)} s · ${(a.size / 1000000).toFixed(1)} MB · ${chat.busy ? "sending…" : "not sent yet. Tap Send to try again."}</small></div>${x}</div>`;
   else t.innerHTML = `<div class="cc-att"><span class="ico"><span class="vspin" aria-hidden="true" style="width:22px;height:22px;border-width:3px"></span></span><div class="txt"><b>Getting your video ready… <span id="cc-pct">0%</span></b><span class="cc-bar"><i id="cc-bar"></i></span><button type="button" class="btn soft" id="cc-tap" data-cc-tap hidden>Tap to start</button></div>${x}</div>`;
 }
 const dayKey = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; };
@@ -1230,7 +1313,12 @@ async function chatPickPhoto(input) {
     if (d.length > 430000) throw new Error("This photo is too big. Try another one.");
     chat.att = { kind: "image", data: d };
   } catch (e) { toast(e.message || "This photo could not be opened.", 5000); }
-  chatTray(); chatComp();
+  chatTray(); chatComp(); chatAuto();
+}
+/* a picture or video that is ready goes into the chat by itself (with whatever is typed in the box); if it can't be sent it stays in the tray and Send tries again */
+async function chatAuto() {
+  for (let i = 0; i < 40 && chat.busy; i++) await new Promise((r) => setTimeout(r, 150));
+  if (chat.open && chat.user && chat.att && chat.att.kind !== "busy") chatSend();
 }
 async function chatPickVideo(input) {
   const f = input.files[0]; input.value = ""; if (!f) return;
@@ -1245,7 +1333,7 @@ async function chatPickVideo(input) {
     const out = await shrinkVideo(f, ui, CHAT_VIDEO); clipRun = null;
     chat.att = { kind: "video", blob: out.blob, type: out.type, secs: out.secs, size: out.blob.size };
   } catch (err) { clipRun = null; if (err.message !== "cancelled") toast(err.message, 6000); chat.att = null; }
-  chatTray(); chatComp();
+  chatTray(); chatComp(); chatAuto();
 }
 function chatError(e) {
   const c = e && e.code ? String(e.code) : "";
@@ -1258,7 +1346,7 @@ async function chatSend() {
   if (chat.busy) return;
   const input = $("#cc-text"), body = text(input.value, 1000), att = chat.att;
   if (!chat.user || !input || (att && att.kind === "busy") || (!body && !att)) return;
-  chat.busy = true; chatComp(); input.value = "";      // the box is free at once; the words come back if the sending fails
+  chat.busy = true; chatComp(); chatTray(); input.value = "";      // the box is free at once; the words come back if the sending fails
   let sent = false;
   try {
     let b64 = "", n = 0;
@@ -1281,7 +1369,7 @@ async function chatSend() {
     if (n) { chat.local.set(mref.id, URL.createObjectURL(att.blob)); chat.upl.set(mref.id, { b64, n, k: 0, failed: false }); chatTray(); chatUpload(mref.id); }
     chatTray(); chatDrawMsgs();
   } catch (e) { if (!sent && !input.value) input.value = body; toast(chatError(e), 6000); }
-  chat.busy = false; chatComp(); const t = $("#cc-text"); if (t) t.focus({ preventScroll: true });
+  chat.busy = false; chatComp(); chatTray(); const t = $("#cc-text"); if (t) t.focus({ preventScroll: true });
 }
 async function chatUpload(msgId) {
   const u = chat.upl.get(msgId); if (!u) return;
