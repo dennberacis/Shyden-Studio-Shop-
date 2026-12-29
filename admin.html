@@ -600,7 +600,7 @@ function problemHtml() {
   if (code === "permission-denied") return `<div class="card sect"><h2>This account can't open the shop</h2><p class="muted">You're signed in as <b>${esc(auth.currentUser && auth.currentUser.email)}</b>, but the database rules only allow the admin email you chose during setup. Sign in with that email, or fix the email in your Firestore rules.</p><button class="btn primary" type="button" onclick="document.getElementById('signout').click()">Sign out</button></div>`;
   return `<div class="card sect"><h2>Can't load the shop</h2><p class="muted">${esc(friendlyError(state.problem))}</p><button class="btn primary" type="button" onclick="location.reload()">Try again</button></div>`;
 }
-const shopLink = () => new URL("./", location.href).href;
+const shopLink = () => new URL("collections.html", location.href).href;
 
 /* ---------- orders ---------- */
 const matches = (o, f) => (f === "all" ? true : f === "active" ? ACTIVE.includes(o.status) : o.status === f);
@@ -701,7 +701,7 @@ function quoteForm(o) {
     <div class="acts"><button class="btn primary sm" type="submit">${o.status === "new" ? "Send quote" : "Save quote"}</button><button class="btn ghost sm" type="button" data-act="close-edit">Cancel</button></div></form>`;
 }
 function msgForm(o) {
-  return `<form class="panel-in" data-form="msg" novalidate><div class="field"><label>Message the customer will see on their order page</label>
+  return `<form class="panel-in" data-form="msg" novalidate><div class="field"><label>Message the customer will see on their order</label>
     <textarea name="reply" maxlength="400" rows="3">${esc(o.reply)}</textarea></div><div class="err" data-err hidden></div>
     <div class="acts"><button class="btn primary sm" type="submit">Save message</button><button class="btn ghost sm" type="button" data-act="close-edit">Cancel</button></div></form>`;
 }
@@ -1094,7 +1094,7 @@ function renderHappy(main) {
   const e = happy.edit ? happy.items.find((x) => x.id === happy.edit) : null, full = !e && happy.items.length >= MAX_HAPPY;
   main.innerHTML = `<form class="card sect form" id="h-form" novalidate>
       <h2>${e ? "Change this one" : "Add a happy customer"}</h2>
-      <p class="muted small">Photos and thank-you notes show at the bottom of your Collection page. You can add up to ${MAX_HAPPY}.</p>
+      <p class="muted small">Photos and thank-you notes show at the bottom of your Shop page. You can add up to ${MAX_HAPPY}.</p>
       <div class="field"><span class="lbl">Photo (optional)</span>
         <div class="row2"><div class="prow-thumb" id="h-thumb"></div>
           <button type="button" class="btn soft" id="h-pick">Choose photo</button><button type="button" class="btn ghost sm" id="h-rm" hidden>Remove photo</button></div>
@@ -1110,7 +1110,7 @@ function renderHappy(main) {
       <div class="thumb">${h.photo ? `<img src="${h.photo}" alt="">` : `<div class="photo-ph">${svg("chat", 28)}</div>`}</div>
       <div class="meta"><b>${esc(h.name || "No name")}</b>${h.text ? `<div class="small muted" style="overflow-wrap:anywhere">“${esc(h.text)}”</div>` : ""}
         <div class="tog"><button type="button" class="btn ghost sm" data-hedit="${esc(h.id)}">Edit</button><button type="button" class="btn ghost sm" data-hdel="${esc(h.id)}">Remove</button></div></div></article>`).join("")}</div>`
-      : '<div class="empty"><h3>Nothing here yet</h3><p>Add a photo and a thank-you note from a customer. They show on your Collection page.</p></div>'}`;
+      : '<div class="empty"><h3>Nothing here yet</h3><p>Add a photo and a thank-you note from a customer. They show on your Shop page.</p></div>'}`;
   happy.photo = e ? e.photo : happy.photo; drawHappyThumb();
   $("#h-form").addEventListener("submit", saveHappy);
   $("#h-pick").onclick = () => $("#h-file").click();
@@ -1137,7 +1137,7 @@ async function saveHappy(ev) {
   err.hidden = true; btn.disabled = true; btn.textContent = "Saving…";
   try {
     await db.doc("settings/happy").set({ items, updatedAt: Date.now() });
-    const was = !!happy.edit; happy.items = items; happy.edit = null; happy.photo = ""; render(); toast(was ? "Saved" : "Added to your Collection page", 2200);
+    const was = !!happy.edit; happy.items = items; happy.edit = null; happy.photo = ""; render(); toast(was ? "Saved" : "Added to your Shop page", 2200);
   } catch (ex) { err.textContent = friendlyError(ex); err.hidden = false; btn.disabled = false; btn.textContent = happy.edit ? "Save changes" : "Add to the page"; }
 }
 document.addEventListener("click", async (e) => {
@@ -1175,7 +1175,7 @@ function renderSettings(main) {
       <div class="field"><label for="s-pick">Pickup note</label><input type="text" id="s-pick" maxlength="200" value="${esc(s.pickupNote)}" placeholder="Where and when customers can pick up"></div>
       <div class="two"><div class="field"><label for="s-fee">Delivery fee (₱)</label><input type="number" id="s-fee" min="0" step="1" inputmode="decimal" value="${s.deliveryFee || ""}" placeholder="0"></div>
         <div class="field"><label for="s-dnote">Delivery note</label><input type="text" id="s-dnote" maxlength="200" value="${esc(s.deliveryNote)}" placeholder="Metro Manila only"></div></div>
-      <h2 style="margin-top:6px">Collection page</h2>
+      <h2 style="margin-top:6px">Shop page</h2>
       <div class="field"><label for="s-corder">Collections order</label><input type="text" id="s-corder" maxlength="200" value="${esc(s.collectionOrder)}" placeholder="Keychains, Plushies, Hairclips"><span class="hint">Type them in the order you want, with commas. The rest follow A to Z. Your collections now: ${cats.length ? cats.map(esc).join(", ") : "none yet"}.</span></div>
       <div class="field"><label for="s-dorder">Rows to show first (optional)</label><input type="text" id="s-dorder" maxlength="200" value="${esc(s.designOrder)}" placeholder="Leave empty for A to Z"><span class="hint">On the "Custom design" view, every row goes A to Z. Type row names here, like Mushroom, Daisy, to put them at the top in that order.</span></div>
       <h2 style="margin-top:6px">Custom orders</h2>
