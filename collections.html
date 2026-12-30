@@ -324,6 +324,19 @@ body.cc-on footer { padding-bottom: 96px; }
 .cc-gt { font: 700 17px var(--display); }
 .cc-google { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 50px; border-radius: 14px; border: 1px solid var(--line); background: #fff; color: #1f1f1f; font: 600 16px inherit; font-family: inherit; box-shadow: 0 1px 2px rgba(0, 0, 0, .12); cursor: pointer; }
 .cc-google:disabled { opacity: .65; cursor: default; }
+.gate { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; overflow-y: auto; background: var(--bg); color: var(--ink);
+  padding: max(24px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(24px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+.gate[hidden] { display: none; }
+.gate-card { width: min(100%, 400px); display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; margin: auto; }
+.gate-yarn { width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; background: var(--soft); color: var(--accent); margin-bottom: 6px; }
+.gate-eyebrow { margin: 0; font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.gate-name { margin: 0; font-size: clamp(32px, 9vw, 44px); line-height: 1.05; text-wrap: balance; }
+.gate-tag { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.4; text-wrap: balance; }
+.gate-body { width: 100%; display: flex; flex-direction: column; gap: 12px; margin-top: 14px; }
+.gate-why { margin: 0; font-size: 15px; line-height: 1.45; }
+.gate-err { margin: 0; color: var(--bad, #b3261e); font-size: 14px; font-weight: 600; min-height: 0; }
+.gate-err:empty { display: none; }
+.gate-body .spin { align-self: center; }
 .cc-warn { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--soft); font-size: 13px; line-height: 1.4; color: var(--ink); }
 .cc-warn button { margin-top: 8px; }
 .cc-link { background: none; border: 0; padding: 0; font: inherit; color: var(--accent-text, var(--accent)); font-weight: 700; text-decoration: underline; cursor: pointer; }
@@ -416,7 +429,16 @@ button.mo-row { width: 100%; text-align: left; font: inherit; cursor: pointer; }
 </head>
 <body>
 <noscript><div class="wrap" style="padding:40px 16px"><p>This page needs JavaScript to work.</p></div></noscript>
-<div id="app">
+<div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gate-h">
+  <div class="gate-card">
+    <div class="gate-yarn" id="gate-yarn" aria-hidden="true"></div>
+    <p class="gate-eyebrow">Welcome to</p>
+    <h1 class="gate-name" id="gate-h">Shyden Studio</h1>
+    <p class="gate-tag" id="gate-tag"></p>
+    <div class="gate-body" id="gate-body"><div class="spin" role="status" aria-label="Loading"></div></div>
+  </div>
+</div>
+<div id="app" inert>
   <div class="announce" id="announce" role="status" hidden><span class="a-ico" id="a-ico" aria-hidden="true"></span><p id="a-text"></p><button type="button" class="a-x" id="a-x" aria-label="Hide this message"></button></div>
   <div class="herobg">
     <header class="wrap hero">
@@ -766,9 +788,48 @@ const state = { settings: { ...DEFAULTS }, products: new Map(), media: new Map()
 let db = null, auth = null, loadTimer = 0;
 const results = $("#results"), chips = $("#chips"), overlay = $("#overlay"), viewer = $("#viewer"), zoomEl = $("#zoom"), zoomImg = $("#zoom-img"), zoomBox = $("#zoom-scroll");
 
+/* ---------- sign in first: nobody sees the shop until they have signed in with Google ---------- */
+const gate = { on: true, signing: false, err: "" };
+function gateForm() {
+  const warn = IN_APP_BROWSER ? `<p class="cc-warn">You opened this page inside another app (like Facebook or Messenger). Google does not allow sign-in there. Tap the menu (the three dots) and choose <b>Open in browser</b>, or copy the link and open it in Chrome or Safari.<br><button type="button" class="btn" data-gate-copy>Copy link</button></p>` : "";
+  $("#gate-body").innerHTML = `<p class="gate-why">Sign in with Google to look around, order and chat with us.</p>${warn}
+    <button type="button" class="cc-google" id="gate-google" data-gate-google${gate.signing ? " disabled" : ""}>${svg("user", 20)}<span>${gate.signing ? "Opening Google…" : "Continue with Google"}</span></button>
+    <p class="gate-err" id="gate-err" role="alert">${esc(gate.err)}</p>
+    <p class="cc-hint">We only use your name and email, so we can reply to you and keep your orders and chat on any phone. We never see your password.</p>`;
+}
+// the shop behind the gate (or behind a panel) is locked; this unlocks it only when nothing else needs it locked
+function releaseApp() { const lock = gate.on || isOpen() || chat.open || mo.open || os.open; $("#app").inert = lock; document.body.style.overflow = lock ? "hidden" : ""; }
+function gateShow() {
+  if (!gate.on) { gate.on = true; if (os.open) closeOs(); if (chat.open) closeChat(); if (mo.open) closeOrders(); if (isOpen()) closeViewer(); }
+  gate.signing = false; $("#gate").hidden = false; $("#app").inert = true; document.body.style.overflow = "hidden"; gateForm();
+  const b = $("#gate-google"); if (b && !gate.focused) { gate.focused = true; try { b.focus({ preventScroll: true }); } catch (e) {} }
+}
+function gateHide() {
+  gate.on = false; gate.focused = false; gate.err = ""; $("#gate").hidden = true; releaseApp();
+}
+async function gateSignIn() {
+  if (gate.signing || !auth) return; gate.signing = true; gate.err = ""; gateForm();
+  try { await signInWithGoogle(auth); } catch (e) { gate.err = signInProblem(e); }
+  gate.signing = false; if (gate.on) gateForm();
+}
+function gateStart() {
+  $("#gate-yarn").innerHTML = svg("yarn", 40);
+  if (!db || !auth) { gateHide(); return; }                      // the shop is not set up, or Firebase did not load: never lock anyone out
+  auth.onAuthStateChanged((u) => { if (u && !u.isAnonymous) gateHide(); else gateShow(); });
+}
+$("#gate").addEventListener("keydown", (e) => {   // Tab stays inside the sign-in screen
+  if (e.key !== "Tab") return; const f = [...$("#gate").querySelectorAll("button:not([disabled]), a[href]")];
+  e.preventDefault(); if (!f.length) return; const i = f.indexOf(document.activeElement);
+  f[e.shiftKey ? (i <= 0 ? f.length - 1 : i - 1) : (i === f.length - 1 ? 0 : i + 1)].focus();
+});
+$("#gate").addEventListener("click", (e) => {
+  if (e.target.closest("[data-gate-google]")) gateSignIn();
+  else if (e.target.closest("[data-gate-copy]")) { const done = () => toast("Link copied. Open it in Chrome or Safari."); try { navigator.clipboard.writeText(location.href).then(done, () => toast(location.href, 9000)); } catch (err) { toast(location.href, 9000); } }
+});
+
 /* ---------- start (called at the very end, once everything below exists) ---------- */
 function start() {
-  if (!configured) { $("#app").innerHTML = setupNeededHtml("The shop"); return; }
+  if (!configured) { $("#gate").hidden = true; $("#app").inert = false; $("#app").innerHTML = setupNeededHtml("The shop"); return; }
   $("#dot").innerHTML = svg("yarn", 18); $("#si").innerHTML = ICO.search;
   $("#a-ico").innerHTML = ICO.horn; $("#a-x").innerHTML = svg("x", 16);
   $(".zoom-nav.prev", zoomEl).innerHTML = ICO.left; $(".zoom-nav.next", zoomEl).innerHTML = ICO.right; $(".zoom-x", zoomEl).innerHTML = svg("x", 22);
@@ -776,7 +837,7 @@ function start() {
   applyHash();
   try { const fb = startFirebase(true); db = fb.db; auth = fb.auth; } catch (e) { state.problem = friendlyError(e); }
   if (db) listen();
-  chatStart(); ordersStart(); osStart();
+  chatStart(); ordersStart(); osStart(); gateStart();
   render();
 }
 function listen() {
@@ -799,6 +860,7 @@ function applySettings() {
   const s = state.settings;
   $("#shop-name").textContent = s.name; $("#tagline").textContent = s.tagline; $("#tagline").hidden = !s.tagline;
   document.title = `${s.name} · Shop`;
+  $("#gate-h").textContent = s.name; $("#gate-tag").textContent = s.tagline; $("#gate-tag").hidden = !s.tagline;
   $("#foot").textContent = `${s.name} · handmade with love`;
   $("#custom-btn").hidden = !(db && s.customOn);
   drawAnnounce();
@@ -1050,7 +1112,7 @@ function step(d) {
 function hideViewer() {
   const id = state.open;
   zoomEl.hidden = true; zoomEl.classList.remove("zoomed"); zoomImg.removeAttribute("src"); overlay.inert = false;
-  overlay.hidden = true; viewer.innerHTML = ""; lastViewerHtml = ""; state.open = ""; state.shot = null; state.vplay = false; $("#app").inert = false; document.body.style.overflow = "";
+  overlay.hidden = true; viewer.innerHTML = ""; lastViewerHtml = ""; state.open = ""; state.shot = null; state.vplay = false; releaseApp();
   const el = id && $(`[data-open="${CSS.escape(id)}"]`, results);
   if (el) { el.focus({ preventScroll: true }); const r = el.getBoundingClientRect(); if (r.bottom < 0 || r.top > window.innerHeight) el.scrollIntoView({ block: "center" }); }
 }
@@ -1089,7 +1151,7 @@ function hideZoom() {
   zoomEl.hidden = true; zoomEl.classList.remove("zoomed"); zoomImg.removeAttribute("src"); overlay.inert = chat.open; $("#cc-scrim").inert = false;
   if (chat.open) { const f = $("#cc-text") || $("#cc-google"); if (f) f.focus({ preventScroll: true }); }
   else if (isOpen()) { const b = $("[data-zoom]", viewer); if (b) b.focus({ preventScroll: true }); }
-  else { $("#app").inert = false; document.body.style.overflow = ""; if (zoomFrom && document.contains(zoomFrom)) zoomFrom.focus({ preventScroll: true }); }
+  else { releaseApp(); if (zoomFrom && document.contains(zoomFrom)) zoomFrom.focus({ preventScroll: true }); }
 }
 function closeZoom() { if (zoomPushed) { zoomPushed = false; try { history.back(); return; } catch (e) {} } hideZoom(); }
 function zoomStep(d) { if (zoomList.length < 2) return; zoomAt = (zoomAt + d + zoomList.length) % zoomList.length; zoomShow(); }
@@ -1234,7 +1296,7 @@ function openOrders() {
   moDraw(); moLoad(); const x = $("[data-mo-close]", $("#mo-panel")); if (x) x.focus({ preventScroll: true });
 }
 function closeOrders() {
-  if (!mo.open) return; mo.open = false; mo.seq++; $("#mo-scrim").hidden = true; $("#mo-panel").innerHTML = ""; $("#app").inert = false; document.body.style.overflow = "";
+  if (!mo.open) return; mo.open = false; mo.seq++; $("#mo-scrim").hidden = true; $("#mo-panel").innerHTML = ""; releaseApp();
   const back = mo.from && document.contains(mo.from) ? mo.from : $("#mo-btn"); if (back) back.focus({ preventScroll: true });
 }
 async function moSignIn() {
@@ -1300,7 +1362,7 @@ function hideOs() {
   if (!os.open) return;
   os.open = false; os.view = ""; if (os.stop) { os.stop(); os.stop = null; }
   $("#os-scrim").hidden = true; $("#os-panel").innerHTML = "";
-  if (isOpen()) overlay.inert = false; else { $("#app").inert = false; document.body.style.overflow = ""; }
+  if (isOpen()) overlay.inert = false; else { releaseApp(); }
   updateCartBar(); drawVOrder();
   const next = os.next; os.next = "";
   if (next === "chat") { openChat(); return; }
@@ -1832,7 +1894,7 @@ function openChat(about) {
 function hideChat() {
   if (!chat.open) return;
   chat.open = false; chatUnwatch(); $("#cc-scrim").hidden = true; $("#cc-panel").innerHTML = "";
-  if (isOpen()) overlay.inert = false; else { $("#app").inert = false; document.body.style.overflow = ""; }
+  if (isOpen()) overlay.inert = false; else { releaseApp(); }
   chatDot();
   const back = chat.from && document.contains(chat.from) ? chat.from : $("#cc-btn"); if (back && !isOpen()) back.focus({ preventScroll: true });
 }
