@@ -296,6 +296,9 @@ body.cc-on footer { padding-bottom: 96px; }
 .cc-b p { margin: 0; white-space: pre-wrap; }
 .cc-b small { display: block; margin-top: 4px; opacity: .72; font-size: 11px; }
 .cc-b.me { align-self: flex-end; background: var(--accent); color: var(--on-accent); border-bottom-right-radius: 6px; }
+.cc-pom { display: flex; align-items: flex-end; gap: 8px; align-self: flex-start; max-width: 94%; }
+.cc-pom .cc-b { max-width: none; }
+.cc-pom .cc-b.shop { align-self: auto; }
 .cc-b.shop { align-self: flex-start; background: var(--soft); color: var(--ink); border-bottom-left-radius: 6px; }
 .cc-b.media { width: min(84%, 290px); padding: 6px 6px 8px; }
 .cc-b.media p, .cc-b.media small { padding: 0 8px; }
@@ -624,7 +627,9 @@ const DEFAULTS = {
   gcashNumber: "", gcashName: "", messenger: "", deliveryFee: 0, deliveryNote: "", pickupNote: "",
   customOn: true, customNote: "",
   collectionOrder: "Keychains, Plushies, Hairclips",   /* the Collection page lists these first, in this order */
-  designOrder: ""                                      /* "Custom design" rows pinned to the top, in this order (empty: every row goes A to Z) */
+  designOrder: "",                                     /* "Custom design" rows pinned to the top, in this order (empty: every row goes A to Z) */
+  pomName: "Pom", pomAway: false, pomFrom: 540, pomTo: 1200, pomTz: 480,   /* the chat helper: shown to customers outside shop hours (minutes after midnight, and the shop's time zone) */
+  pomText: "Thanks for messaging {shop}! We're away right now and will reply when we're back."
 };
 function cleanSettings(raw) {
   const r = raw && typeof raw === "object" ? raw : {};
@@ -639,7 +644,11 @@ function cleanSettings(raw) {
     deliveryFee: num(r.deliveryFee), deliveryNote: text(r.deliveryNote, 200), pickupNote: text(r.pickupNote, 200),
     customOn: r.customOn !== false, customNote: text(r.customNote, 300),
     collectionOrder: r.collectionOrder === undefined ? DEFAULTS.collectionOrder : text(r.collectionOrder, 200),
-    designOrder: r.designOrder === undefined ? DEFAULTS.designOrder : text(r.designOrder, 200)
+    designOrder: r.designOrder === undefined ? DEFAULTS.designOrder : text(r.designOrder, 200),
+    pomName: text(r.pomName, 14) || DEFAULTS.pomName, pomAway: r.pomAway === true,
+    pomFrom: r.pomFrom === undefined ? DEFAULTS.pomFrom : whole(r.pomFrom, 1439), pomTo: r.pomTo === undefined ? DEFAULTS.pomTo : whole(r.pomTo, 1439),
+    pomTz: Number.isFinite(Number(r.pomTz)) ? Math.max(-720, Math.min(840, Math.round(Number(r.pomTz)))) : DEFAULTS.pomTz,
+    pomText: text(r.pomText, 300) || DEFAULTS.pomText
   };
 }
 function cleanProduct(raw) {
@@ -1722,6 +1731,42 @@ function chatAbout() {
   const p = src.id && state.products.get(src.id);
   return { ...src, photo: p && p.photo ? p.photo : "" };
 }
+/* Pom, the little helper: outside the shop hours set in the app, it shows the away message (nothing is saved in the chat) */
+let pomIds = 0;
+function pomSvg(mood, px) {
+  const id = "pg" + (++pomIds), body = mood === "worried" ? "#e0a020" : "var(--accent)", ink = "#1b1722", blush = "#ff8fb1";
+  const eyes = { happy: `<path d="M33 50q5-8 10 0M57 50q5-8 10 0" fill="none" stroke="${ink}" stroke-width="3.4" stroke-linecap="round"/>`,
+    alert: `<circle cx="38" cy="49" r="6" fill="${ink}"/><circle cx="62" cy="49" r="6" fill="${ink}"/><circle cx="40" cy="47" r="2" fill="#fff"/><circle cx="64" cy="47" r="2" fill="#fff"/>`,
+    sleepy: `<path d="M32 50q6 5 12 0M56 50q6 5 12 0" fill="none" stroke="${ink}" stroke-width="3.4" stroke-linecap="round"/>`,
+    worried: `<circle cx="38" cy="51" r="5.5" fill="${ink}"/><circle cx="62" cy="51" r="5.5" fill="${ink}"/><circle cx="39.8" cy="49.2" r="1.9" fill="#fff"/><circle cx="63.8" cy="49.2" r="1.9" fill="#fff"/><path d="M30 44.5l13-4M70 44.5l-13-4" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>` }[mood];
+  const mouth = { happy: `<path d="M43 61q7 8 14 0" fill="none" stroke="${ink}" stroke-width="3.2" stroke-linecap="round"/>`, alert: `<ellipse cx="50" cy="63" rx="4.5" ry="5.5" fill="${ink}"/>`,
+    sleepy: `<path d="M46 63q4 3 8 0" fill="none" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>`, worried: `<path d="M43 66q7-7 14 0" fill="none" stroke="${ink}" stroke-width="3.2" stroke-linecap="round"/>` }[mood];
+  const extra = { happy: '<path d="M84 20l2.2 5 5 2.2-5 2.2-2.2 5-2.2-5-5-2.2 5-2.2z" fill="#ffd45e"/>',
+    alert: '<text x="82" y="26" font-family="Arial Black,Arial" font-weight="900" font-size="24" fill="#ffd45e" stroke="#7a5200" stroke-width=".8">!</text>',
+    sleepy: '<g font-family="Arial Black,Arial" font-weight="900" fill="#cfd6ff"><text x="76" y="30" font-size="16">z</text><text x="86" y="18" font-size="12">z</text></g>',
+    worried: '<path d="M77 38q4 6 0 10q-4-4 0-10z" fill="#7fd4ff"/>' }[mood];
+  const arm = (a) => `<ellipse ${a} fill="${body}"/><ellipse ${a} fill="#000" opacity=".12"/>`;
+  const armR = mood === "alert" ? arm('cx="91" cy="44" rx="7" ry="11" transform="rotate(28 91 44)"') : arm('cx="88" cy="62" rx="7" ry="11" transform="rotate(-18 88 62)"');
+  return `<svg width="${px}" height="${px}" viewBox="0 0 100 100" aria-hidden="true" focusable="false" style="display:block;flex:none">
+  <ellipse cx="50" cy="92" rx="27" ry="4.5" fill="#000" opacity=".28"/>
+  <ellipse cx="37" cy="89" rx="9" ry="6" fill="${body}"/><ellipse cx="63" cy="89" rx="9" ry="6" fill="${body}"/><ellipse cx="37" cy="89" rx="9" ry="6" fill="#000" opacity=".15"/><ellipse cx="63" cy="89" rx="9" ry="6" fill="#000" opacity=".15"/>
+  ${arm('cx="12" cy="62" rx="7" ry="11" transform="rotate(18 12 62)"')}${armR}
+  <circle cx="27" cy="27" r="12" fill="${body}"/><circle cx="73" cy="27" r="12" fill="${body}"/><circle cx="27" cy="27" r="6" fill="${blush}" opacity=".85"/><circle cx="73" cy="27" r="6" fill="${blush}" opacity=".85"/>
+  <circle cx="50" cy="56" r="37" fill="${body}"/><circle cx="50" cy="56" r="37" fill="url(#${id})"/>
+  <defs><radialGradient id="${id}" cx=".35" cy=".25" r=".9"><stop offset="0" stop-color="#fff" stop-opacity=".30"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></radialGradient></defs>
+  <g fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="3.5 4.5"><path d="M17 62q33 16 66 0"/><path d="M19 74q31 14 62 0"/><path d="M24 84q26 9 52 0"/><path d="M16 50q4-18 20-28"/></g>
+  <path d="M50 19q-2-9 6-12" fill="none" stroke="${body}" stroke-width="3" stroke-linecap="round"/><circle cx="57" cy="7" r="4.5" fill="#ffd45e"/>
+  <circle cx="27" cy="60" r="6" fill="${blush}" opacity=".55"/><circle cx="73" cy="60" r="6" fill="${blush}" opacity=".55"/>${eyes}${mouth}${extra}</svg>`;
+}
+function awayNow() {
+  const s = state.settings; if (!s.pomAway) return false;
+  const m = ((Math.floor(Date.now() / 60000) + s.pomTz) % 1440 + 1440) % 1440, a = s.pomFrom, b = s.pomTo;
+  return !(a === b ? true : a < b ? m >= a && m < b : m >= a || m < b);
+}
+function chatAwayHtml() {
+  const s = state.settings, msg = s.pomText.replace(/\{shop\}/g, s.name);
+  return `<div class="cc-pom">${pomSvg("sleepy", 54)}<div class="cc-b shop"><p><b>${esc(s.pomName)}</b> · ${esc(s.name)} helper\n${esc(msg)}</p><small>Away message</small></div></div>`;
+}
 function chatClipHtml(m) {
   const u = chat.upl.get(m.id), c = chat.clips.get(m.id);
   if (u && !u.failed) return `<div class="cc-vid wait"><span class="vspin" aria-hidden="true"></span><span>Sending video… ${Math.min(u.k + 1, u.n)} of ${u.n}</span></div>`;
@@ -1768,6 +1813,7 @@ function chatDrawMsgs() {
     if (k !== day) { day = k; items.push({ key: `day-${k}`, sig: dayLabel(m.at), html: `<p class="cc-day">${esc(dayLabel(m.at))}</p>` }); }
     items.push({ key: `m-${m.id}`, sig: chatSig(m), html: chatMsgHtml(m) });
   });
+  if (chat.user && awayNow()) items.push({ key: "away", sig: JSON.stringify([state.settings.pomName, state.settings.pomText, state.settings.name]), html: chatAwayHtml() });
   const near = box.scrollHeight - box.scrollTop - box.clientHeight < 150;
   patchList(box, items);
   if (near || chat.first) { box.scrollTop = box.scrollHeight; if (chat.msgs.length) chat.first = false; }
