@@ -123,11 +123,17 @@ body { padding-bottom: env(safe-area-inset-bottom, 0px); }
 
 .herobg { position: relative; overflow: hidden; background: radial-gradient(90% 130% at 100% 0%, var(--soft), transparent 70%); }
 .herobg::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill='none' stroke='%239b4de0' stroke-opacity='.34' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3l6 10 6-10M-6 15l6 10 6-10M18 15l6 10 6-10'/%3E%3C/svg%3E"); -webkit-mask-image: linear-gradient(to bottom left, #000 0%, transparent 56%); mask-image: linear-gradient(to bottom left, #000 0%, transparent 56%); }
-.hero { position: relative; padding-top: calc(30px + env(safe-area-inset-top, 0px)); padding-bottom: 22px; }
-.hero .dot { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--surface); border: 1px solid var(--line); }
-.hero h1 { font-family: var(--display); font-size: clamp(40px, 12.5vw, 70px); font-weight: 700; letter-spacing: -.02em; line-height: 1.02; margin-top: 14px; overflow-wrap: break-word; }
-.hero .tagline { margin-top: 10px; max-width: 30ch; font-size: 16px; color: var(--muted); text-wrap: balance; }
-.hero .meta { margin-top: 16px; }
+.hero { position: relative; padding-top: calc(16px + env(safe-area-inset-top, 0px)); padding-bottom: 12px; }
+.hero-row { display: flex; align-items: center; gap: 12px; }
+.hero-t { flex: 1; min-width: 0; }
+.hero .dot { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--surface); border: 1px solid var(--line); }
+.hero h1 { font-family: var(--display); font-size: clamp(25px, 7.4vw, 40px); font-weight: 700; letter-spacing: -.015em; line-height: 1.05; overflow-wrap: break-word; }
+.hero .tagline { margin-top: 2px; font-size: 13.5px; line-height: 1.35; color: var(--muted); text-wrap: balance; }
+.hero-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.hero-sub:not(:has(:not([hidden]))) { display: none; }
+.sbtn { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.sbtn[hidden] { display: none; }
+.sbtn[aria-expanded="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 
 .cbar { position: sticky; top: 0; z-index: 20; background: var(--bg); background: color-mix(in srgb, var(--bg) 90%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); padding-top: env(safe-area-inset-top, 0px); }
 .cbar .chips { padding: 10px 0; }
@@ -137,11 +143,14 @@ main { padding-top: 6px; padding-bottom: 30px; }
 .search input { padding-left: 44px; }
 .search .si { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); display: grid; color: var(--faint); pointer-events: none; }
 
-.viewseg { margin-top: 14px; }
-.sec { margin-top: 30px; scroll-margin-top: 70px; }
-.sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-bottom: 10px; margin-bottom: 18px; border-bottom: 2px dashed var(--line); }
-.sec-head h2 { font-family: var(--display); font-size: 27px; font-weight: 700; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.viewseg { margin-top: 12px; }
+.viewseg span { min-height: 40px; font-size: 13.5px; }
+.sec { margin-top: 24px; scroll-margin-top: 70px; }
+.sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.sec-head h2 { font-family: var(--display); font-size: 24px; font-weight: 700; letter-spacing: -.01em; overflow-wrap: anywhere; }
 .sec-head .count { flex: none; font-size: 13px; font-weight: 700; color: var(--faint); }
+.seeall { flex: none; min-height: 44px; margin: -12px -8px -12px 0; padding: 0 8px; border: 0; background: none; color: var(--accent-text); font: 800 13.5px var(--font); }
+.seeall:focus-visible { outline: 3px solid var(--accent-text); outline-offset: -3px; border-radius: 10px; }
 
 .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 14px; align-items: start; }
 @media (min-width: 640px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 30px 20px; } }
@@ -151,7 +160,7 @@ main { padding-top: 6px; padding-bottom: 30px; }
 @media (max-width: 639px) {
   .grid.swipe { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x proximity; overscroll-behavior-x: contain; scrollbar-width: none; --bleed: max(16px, env(safe-area-inset-right, 0px)); margin-right: calc(-1 * var(--bleed)); padding: 0 var(--bleed) 4px 0; }
   .grid.swipe::-webkit-scrollbar { display: none; }
-  .grid.swipe .design { flex: none; width: 44%; scroll-snap-align: start; }
+  .grid.swipe .dcard { flex: none; width: 40%; scroll-snap-align: start; }
 }
 .design { display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; text-align: left; -webkit-tap-highlight-color: transparent; }
 .d-photo { position: relative; display: block; aspect-ratio: 4 / 5; border-radius: 18px; overflow: hidden; background: var(--soft); transition: transform .2s ease; }
@@ -162,13 +171,23 @@ main { padding-top: 6px; padding-bottom: 30px; }
 .design:focus-visible { outline: none; }
 .design:focus-visible .d-photo { outline: 3px solid var(--accent-text); outline-offset: 3px; }
 .design.out .d-photo img { opacity: .5; filter: grayscale(.5); }
-.d-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 11px; font-family: var(--display); font-size: 17px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.d-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 10px; font-family: var(--display); font-size: 16px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
 .d-out { position: absolute; left: 10px; top: 10px; z-index: 2; }
 
-/* the price hangs on the photo like a little tag with a punched hole */
-.tag { position: absolute; left: 9px; bottom: 9px; z-index: 2; display: inline-flex; align-items: center; height: 30px; padding: 0 13px 0 24px; background: var(--accent); color: var(--on-accent); font-size: 15px; font-weight: 800; letter-spacing: .01em; white-space: nowrap; clip-path: polygon(0 50%, 12px 0, calc(100% - 5px) 0, 100% 5px, 100% calc(100% - 5px), calc(100% - 5px) 100%, 12px 100%); }
-.tag::before { content: ""; position: absolute; left: 11px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: var(--surface); }
-.design.out .tag { background: var(--muted); }
+/* the card: photo, name, price under the name; a round + adds one to the cart without opening the piece */
+.dcard { display: grid; min-width: 0; }
+.dcard > * { grid-area: 1 / 1; }
+.d-price { display: block; margin-top: 2px; font-size: 15px; font-weight: 800; color: var(--accent-text); }
+.design.out .d-price { color: var(--faint); }
+.d-add { position: relative; z-index: 3; align-self: start; justify-self: end; width: 40px; height: 40px; margin: calc(125% - 48px) 8px 0 0; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--surface); color: var(--accent-text); box-shadow: 0 2px 9px rgba(40, 10, 70, .28); font: 800 15px var(--font); -webkit-tap-highlight-color: transparent; }
+.d-add::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; }
+.d-add:active { transform: scale(.92); }
+.d-add.has { background: var(--accent); color: var(--on-accent); }
+.d-add:focus-visible { outline: 3px solid var(--accent-text); outline-offset: 2px; }
+.more-tile { display: grid; place-items: center; width: 100%; padding: 0; border: 0; text-align: center; color: var(--accent-text); font: 800 14px/1.35 var(--font); }
+.more-tile b { display: block; font: 700 26px/1.1 var(--display); }
+.dmore { align-self: start; }
+@media (min-width: 640px) { .dmore { display: none; } }
 
 .sk { aspect-ratio: 4 / 5; border-radius: 18px; background: linear-gradient(100deg, var(--soft) 30%, var(--surface) 50%, var(--soft) 70%); background-size: 300% 100%; animation: shimmer 1.5s ease-in-out infinite; }
 @keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
@@ -233,8 +252,12 @@ main { padding-top: 6px; padding-bottom: 30px; }
 .announce p { flex: 1; min-width: 0; margin: 0; overflow-wrap: anywhere; text-wrap: pretty; }
 .announce .a-x { flex: none; display: grid; place-items: center; width: 30px; height: 30px; margin: -4px -4px -4px 0; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .2); color: inherit; cursor: pointer; }
 .has-ann .hero { padding-top: 22px; }
-.filters { display: grid; gap: 8px; margin-top: 14px; }
-.fbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.filters { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; margin-top: 10px; }
+.filters .bands { grid-column: 1; }
+.fbar { display: contents; }
+.filters .sortbox { grid-column: 2; grid-row: 1; }
+.filters .fcount { grid-column: 1 / -1; grid-row: 2; }
+.fcount[hidden] { display: none; }
 .fcount { margin: 0; font-size: 13.5px; font-weight: 700; color: var(--muted); }
 .filters[hidden] { display: none; }
 .sortbox { position: relative; flex: none; display: block; }
@@ -442,11 +465,12 @@ button.mo-row { width: 100%; text-align: left; font: inherit; cursor: pointer; }
   <div class="announce" id="announce" role="status" hidden><span class="a-ico" id="a-ico" aria-hidden="true"></span><p id="a-text"></p><button type="button" class="a-x" id="a-x" aria-label="Hide this message"></button></div>
   <div class="herobg">
     <header class="wrap hero">
-      <p class="eyebrow"><span class="dot" id="dot" aria-hidden="true"></span>The shop</p>
-      <h1 id="shop-name">Shyden Studio</h1>
-      <p class="tagline" id="tagline"></p>
-      <p class="meta"><span class="pill plain" id="meta" hidden></span></p>
-      <p class="hero-act"><button type="button" class="btn soft sm" id="custom-btn" hidden></button></p>
+      <div class="hero-row">
+        <span class="dot" id="dot" aria-hidden="true"></span>
+        <div class="hero-t"><h1 id="shop-name">Shyden Studio</h1><p class="tagline" id="tagline"></p></div>
+        <button type="button" class="sbtn" id="search-btn" aria-label="Search designs" aria-expanded="false" aria-controls="tools" hidden></button>
+      </div>
+      <p class="hero-sub"><span class="pill plain" id="meta" hidden></span><button type="button" class="btn soft sm" id="custom-btn" hidden></button></p>
     </header>
   </div>
   <nav class="cbar" id="cbar" aria-label="Collections" hidden><div class="wrap"><div class="chips" id="chips" role="group" aria-label="Collections" style="position:relative"></div></div></nav>
@@ -784,7 +808,7 @@ const SORTS = {
   low: (a, b) => a.price - b.price || a.name.localeCompare(b.name), high: (a, b) => b.price - a.price || a.name.localeCompare(b.name),
   new: (a, b) => (b.createdAt || 0) - (a.createdAt || 0) || a.name.localeCompare(b.name), az: (a, b) => a.name.localeCompare(b.name) || a.price - b.price
 };
-const state = { settings: { ...DEFAULTS }, products: new Map(), media: new Map(), clips: new Map(), shot: null, vplay: false, happy: [], sort: "low", band: "", loaded: false, problem: "", view: "item", cat: "", q: "", open: "", pushed: false, sig: "" };
+const state = { settings: { ...DEFAULTS }, products: new Map(), media: new Map(), clips: new Map(), shot: null, vplay: false, happy: [], sort: "low", band: "", loaded: false, problem: "", view: "item", cat: "", q: "", searchOpen: false, open: "", pushed: false, sig: "" };
 let db = null, auth = null, loadTimer = 0;
 const results = $("#results"), chips = $("#chips"), overlay = $("#overlay"), viewer = $("#viewer"), zoomEl = $("#zoom"), zoomImg = $("#zoom-img"), zoomBox = $("#zoom-scroll");
 
@@ -830,7 +854,7 @@ $("#gate").addEventListener("click", (e) => {
 /* ---------- start (called at the very end, once everything below exists) ---------- */
 function start() {
   if (!configured) { $("#gate").hidden = true; $("#app").inert = false; $("#app").innerHTML = setupNeededHtml("The shop"); return; }
-  $("#dot").innerHTML = svg("yarn", 18); $("#si").innerHTML = ICO.search;
+  $("#dot").innerHTML = svg("yarn", 20); $("#si").innerHTML = ICO.search; $("#search-btn").innerHTML = ICO.search;
   $("#a-ico").innerHTML = ICO.horn; $("#a-x").innerHTML = svg("x", 16);
   $(".zoom-nav.prev", zoomEl).innerHTML = ICO.left; $(".zoom-nav.next", zoomEl).innerHTML = ICO.right; $(".zoom-x", zoomEl).innerHTML = svg("x", 22);
   try { if (history.state && history.state.viewer) history.replaceState(null, "", location.href); } catch (e) {}
@@ -925,13 +949,28 @@ function view() {
     if (single.length) groups.push({ name: groups.length ? "More designs" : "All designs", items: single, row: false, swipe: true });
   } else {
     const by = SORTS[state.sort] || SORTS.low;
-    groups = names.map((n) => ({ name: n, items: shown.filter((p) => p.category === n).sort(by) })).filter((g) => g.items.length);
+    const rail = !state.cat && !q && !state.band && names.length > 1;      // just browsing: every collection is one row you swipe, with See all
+    groups = names.map((n) => ({ name: n, items: shown.filter((p) => p.category === n).sort(by), rail, swipe: rail })).filter((g) => g.items.length);
   }
   return { all, names, groups, shown: groups.flatMap((g) => g.items), q, rowsExist, byDesign, bands, banded };
 }
-const card = (p) => `<button type="button" class="design${p.soldOut ? " out" : ""}" data-open="${esc(p.id)}" aria-label="${esc(p.name)}, ${peso(p.price)}${p.soldOut ? ", sold out" : ""}">
-    <span class="d-photo">${p.photo ? `<img src="${p.photo}" alt="" loading="lazy" decoding="async">` : `<span class="photo-ph">${svg("yarn", 44)}</span>`}${p.soldOut ? '<span class="pill bad d-out">Sold out</span>' : ""}<span class="tag">${peso(p.price)}</span></span>
-    <span class="d-name">${esc(p.name)}</span></button>`;
+const quickBtn = (p) => `<button type="button" class="d-add" data-quick="${esc(p.id)}" aria-label="Add ${esc(p.name)} to your cart">${svg("plus", 20)}</button>`;
+const card = (p) => `<div class="dcard"><button type="button" class="design${p.soldOut ? " out" : ""}" data-open="${esc(p.id)}" aria-label="${esc(p.name)}, ${peso(p.price)}${p.soldOut ? ", sold out" : ""}">
+    <span class="d-photo">${p.photo ? `<img src="${p.photo}" alt="" loading="lazy" decoding="async">` : `<span class="photo-ph">${svg("yarn", 44)}</span>`}${p.soldOut ? '<span class="pill bad d-out">Sold out</span>' : ""}</span>
+    <span class="d-name">${esc(p.name)}</span><span class="d-price">${peso(p.price)}</span></button>${p.soldOut ? "" : quickBtn(p)}</div>`;
+/* the round + on a card: adds one, and shows how many are in the cart */
+function syncQuick() {
+  document.querySelectorAll(".d-add").forEach((b) => {
+    const id = b.dataset.quick, q = os.cart.get(id) || 0, p = state.products.get(id), nm = p ? p.name : "this piece";
+    b.classList.toggle("has", q > 0); b.innerHTML = q > 0 ? `<span>${q}</span>` : svg("plus", 20);
+    b.setAttribute("aria-label", q > 0 ? `${q} in your cart. Add another ${nm}` : `Add ${nm} to your cart`);
+  });
+}
+function quickAdd(id) {
+  const p = state.products.get(id); if (!p || p.soldOut || p.hidden) return;
+  const before = os.cart.get(id) || 0; setQty(id, before + 1);
+  const q = os.cart.get(id) || 0; if (q > before) $("#status").textContent = `${p.name} added. ${q} in your cart.`;
+}
 const blocked = () => `<div class="empty"><h3>Oops</h3><p>${esc(state.problem)}</p><p style="margin-top:14px"><button class="btn primary" type="button" id="reload">Try again</button></p></div>`;
 
 function render() {
@@ -946,15 +985,17 @@ function render() {
   results.removeAttribute("aria-busy");
   const v = view();
   const meta = $("#meta");
-  meta.hidden = !v.all.length; meta.textContent = `${plural(v.all.length, "design")}${v.names.length > 1 ? ` · ${plural(v.names.length, "collection")}` : ""}`;
+  meta.hidden = true; meta.textContent = `${plural(v.all.length, "design")}${v.names.length > 1 ? ` · ${plural(v.names.length, "collection")}` : ""}`;
   const manyDesigns = v.all.length >= 6;
-  $("#tools").hidden = !manyDesigns; if (!manyDesigns && state.q) { state.q = ""; $("#q").value = ""; }
+  if (!manyDesigns) { state.searchOpen = false; if (state.q) { state.q = ""; $("#q").value = ""; } }
+  $("#search-btn").hidden = !manyDesigns; $("#search-btn").setAttribute("aria-expanded", String(manyDesigns && (state.searchOpen || !!state.q)));
+  $("#tools").hidden = !(manyDesigns && (state.searchOpen || !!state.q));
   $("#cbar").hidden = v.byDesign || v.names.length < 2;
   $("#viewseg").hidden = !v.rowsExist; $(`#viewseg input[value="${v.byDesign ? "design" : "item"}"]`).checked = true;
   chips.innerHTML = ["", ...v.names.filter((n) => !state.band || n === state.cat || v.banded.some((p) => p.category === n))].map((c) => `<button type="button" class="chip" data-cat="${esc(c)}" aria-pressed="${c === state.cat}">${c ? esc(c) : "All designs"}<span class="n">${c ? v.banded.filter((p) => p.category === c).length : v.banded.length}</span></button>`).join("");
   const sortOn = manyDesigns && !v.byDesign, bandsOn = manyDesigns && v.bands.length > 1;
   $("#filters").hidden = !(sortOn || bandsOn); $(".sortbox").hidden = !sortOn; $("#sort").value = SORTS[state.sort] ? state.sort : "low"; $("#bands").hidden = !bandsOn;
-  $("#fcount").textContent = v.shown.length === v.all.length ? plural(v.all.length, "design") : `Showing ${v.shown.length} of ${plural(v.all.length, "design")}`;
+  $("#fcount").hidden = v.shown.length === v.all.length; $("#fcount").textContent = `Showing ${v.shown.length} of ${plural(v.all.length, "design")}`;
   $("#bands").innerHTML = bandsOn ? [{ id: "", label: "Any price", n: v.all.length }, ...v.bands].map((b) => `<button type="button" class="chip" data-band="${b.id}" aria-pressed="${b.id === state.band}">${b.label}<span class="n">${b.n}</span></button>`).join("") : "";
   watchHappy();
   if (!v.all.length) {
@@ -965,7 +1006,13 @@ function render() {
     results.innerHTML = `<div class="empty"><h3>Nothing matches that</h3><p>${state.band ? "Try another price or another word." : "Try another word."}</p></div>`;
     $("#status").textContent = "No designs match."; return;
   }
-  results.innerHTML = v.groups.map((g) => `<section class="sec" aria-label="${esc(g.name)}"><div class="sec-head"><h2>${esc(g.name)}</h2><span class="count">${plural(g.items.length, g.row ? "piece" : "design")}</span></div><div class="grid${g.swipe ? " swipe" : ""}">${g.items.map(card).join("")}</div></section>`).join("");
+  results.innerHTML = v.groups.map((g) => {
+    const more = g.rail && g.items.length > 2, label = `See all ${plural(g.items.length, "design")} in ${g.name}`;
+    const right = more ? `<button type="button" class="seeall" data-seeall="${esc(g.name)}" aria-label="${esc(label)}">See all ${g.items.length} ›</button>` : `<span class="count">${plural(g.items.length, g.row ? "piece" : "design")}</span>`;
+    const tile = more ? `<div class="dcard dmore"><button type="button" class="d-photo more-tile" data-seeall="${esc(g.name)}" aria-label="${esc(label)}"><span>See all<b>${g.items.length}</b>${esc(g.name)} ›</span></button></div>` : "";
+    return `<section class="sec" aria-label="${esc(g.name)}"><div class="sec-head"><h2>${esc(g.name)}</h2>${right}</div><div class="grid${g.swipe ? " swipe" : ""}">${g.items.map(card).join("")}${tile}</div></section>`;
+  }).join("");
+  syncQuick();
   $("#status").textContent = v.q ? `${plural(v.shown.length, "design")} found.` : "";
 }
 
@@ -992,10 +1039,17 @@ function setView(v) {
 $("#viewseg").addEventListener("change", (e) => { if (e.target.name === "view") setView(e.target.value); });
 chips.addEventListener("click", (e) => { const b = e.target.closest("[data-cat]"); if (b) setCat(b.dataset.cat); });
 $("#q").addEventListener("input", (e) => { state.q = e.target.value; render(); });
+$("#search-btn").addEventListener("click", () => {
+  const open = !(state.searchOpen || state.q); state.searchOpen = open;
+  if (!open) { state.q = ""; $("#q").value = ""; }
+  render(); if (open) $("#q").focus({ preventScroll: false });
+});
 $("#sort").addEventListener("change", (e) => { state.sort = SORTS[e.target.value] ? e.target.value : "low"; render(); });
 $("#bands").addEventListener("click", (e) => { const b = e.target.closest("[data-band]"); if (b) { state.band = b.dataset.band; render(); } });
 results.addEventListener("click", (e) => {
   if (e.target.closest("#reload")) { location.reload(); return; }
+  const sa = e.target.closest("[data-seeall]"); if (sa) { setCat(sa.dataset.seeall); return; }
+  const qk = e.target.closest("[data-quick]"); if (qk) { quickAdd(qk.dataset.quick); return; }
   const b = e.target.closest("[data-open]"); if (b) openViewer(b.dataset.open);
 });
 
@@ -1396,6 +1450,7 @@ function updateCartBar() {
   const lines = cartLines(), n = lines.reduce((t, l) => t + l.qty, 0), sub = round2(lines.reduce((t, l) => t + l.price * l.qty, 0)), on = !!n && !!db && configured;
   $("#cartbar").hidden = !on; document.body.classList.toggle("has-cart", on);
   $("#cart-label").textContent = `View cart · ${plural(n, "piece")}`; $("#cart-total").textContent = peso(sub);
+  syncQuick();
 }
 $("#open-cart").addEventListener("click", () => openOs("cart"));
 $("#custom-btn").addEventListener("click", () => openOs("custom"));
